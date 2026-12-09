@@ -692,6 +692,7 @@ Open `Demos/DemosVersion31.groupproj` to load all 63 demo projects in the IDE. E
 | `036-MCPServerStdIO_AiFunction` | StdIO MCP server built from `TAiFunctions` |
 | `037-MCPServerRAG` | Semantic RAG served over MCP, on SQL Server 2025 or PostgreSQL + pgvector |
 | `075-MCPElicitation` | Client side of MCP elicitation (MRTR) with `OnInputRequired` |
+| `106-MCPRemoteClient` | MCP client against a real remote server: Floo (`https://api.getfloo.com/mcp`, Streamable HTTP, Bearer `FLOO_KEY`) — lists its app-hosting tools and calls `list_orgs` |
 
 ### Agents and A2A
 
