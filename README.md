@@ -36,7 +36,24 @@ Whether you need a simple one-provider integration or a multi-agent, multi-provi
 
 ---
 
-## 🚀 What's New in v4.1
+## 🚀 What's New in v4.1.1
+
+### New default models
+`TAiChatConnection` and the direct components now start on **`gpt-6.2-sol`** (OpenAI, same price as `gpt-6-sol`) and **`claude-haiku-5-5`** (Claude: ten times cheaper than Haiku 4.5, 1M context). Only code that leaves `Model` empty is affected; see *Behaviour changes*.
+
+### December 2026 models, checked against the live APIs
+`gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.3-astra`, `gpt-image-2.6`; Gemini 4 `carbon` / `neon` / `hydrogen`, `nano-banana-3`, `omni-1.2-flash`; `grok-4.7` / `grok-4.6`; `glm-5.4`; Mistral Large 4. Retired models stay as aliases of their successor. Fixes for Mistral (`reasoning_effort` 400), Claude `FastMode` on Opus 4.8, OpenAI `tlNone` on 6.2/6.3 and GLM 5.4 thinking.
+
+### VQL you can trust
+The vector query language was reviewed end to end. Queries that returned wrong results (`NOT LIKE`, `NOT BETWEEN`, `>=` on text, decimals on a comma locale, `LIMIT 0`) are fixed, and **memory, PostgreSQL and SQLite now return the same results** for the same filter (integration tests 071 and 072). New: `$parameters` (`Rag.ExecuteVQL('SEARCH $q WHERE autor = $a', ['q', Q, 'a', A])`), `NOT`, `EXPLAIN` with the compiled `WHERE`, metadata lists, and a system-prompt guide in `Source/RAG/MakerVQL_SystemPrompt.md`. MakerGQL was tested against a real PostgreSQL graph too, and a memory leak on every vector search is gone.
+
+### ⚠️ Behaviour changes
+- **Default models:** OpenAI `gpt-6.2-sol` (was `gpt-6-sol`; `tlNone` is sent as effort `low`) and Claude `claude-haiku-5-5` (was `claude-haiku-4-5-20251001`; it thinks by default and its tokenizer counts ~30% more tokens). `TAiClaudeChat` starts with `Max_Tokens = 16000` (was 4096). A saved `Model` is kept; set `Model := 'gpt-6-sol'` / `'claude-haiku-4-5-20251001'` to stay on the old ones.
+- **VQL no longer changes the component:** a query without `USING` uses `SearchOptions` (it forced hybrid 70/30 and left it set), and `MATCH`/`LANGUAGE` no longer touch `Entidad`/`LexicalLanguage`.
+- **In-memory filters behave as in SQL:** `=`, `IN` and `LIKE` are case-sensitive (`ILIKE`, `CONTAINS`, `STARTS_WITH`, `ENDS_WITH` are not), `LIKE` only uses `%` and `_`, and numeric text compares as numbers.
+- **VQL strings:** a quote is written by doubling it (`'O''Brien'`) and a backslash is a plain character (file paths).
+
+## What's New in v4.1
 
 ### MakerGQL grows up
 MakerGQL — the query language of the knowledge graph (`TAiRagGraph.ExecuteMakerGQL`) — went from a small subset to a language a model can actually work with, Cypher-style:
@@ -762,8 +779,8 @@ Small consoles with asserts that reproduce a specific issue against the live API
 
 ## 🔄 Changelog
 
-### Unreleased (dev)
-- ⚠️ Change: **new default models for OpenAI and Claude** (for 4.1.1). They only affect code that leaves `Model` empty, or a `TAiOpenChat`/`TAiClaudeChat` created in code or dropped on a form without setting `Model`; a saved `Model` is kept. **OpenAI: `gpt-6.2-sol`** (was `gpt-6-sol`; same price, $2/$10). It rejects effort `none`, so `ThinkingLevel = tlNone` is sent as `low` and costs a few more output tokens. **Claude: `claude-haiku-5-5`** (was `claude-haiku-4-5-20251001`): ten times cheaper ($0.10/$0.50 vs $1/$5) with 1M context instead of 200K. It thinks by default (effort `medium`), rejects `temperature`/`top_p`/`top_k` (not sent), and its tokenizer counts about 30% more tokens for the same text. The direct `TAiClaudeChat` now starts with `Max_Tokens = 16000` (was 4096, too tight once thinking counts against it), the same as the registry. To keep the old models, set `Model := 'gpt-6-sol'` / `'claude-haiku-4-5-20251001'`. Tested live with an empty `Model` through `TAiChatConnection` and with the direct components (text, `tlNone`, image)
+### v4.1.1 (2026-12-12)
+- ⚠️ Change: **new default models for OpenAI and Claude**. They only affect code that leaves `Model` empty, or a `TAiOpenChat`/`TAiClaudeChat` created in code or dropped on a form without setting `Model`; a saved `Model` is kept. **OpenAI: `gpt-6.2-sol`** (was `gpt-6-sol`; same price, $2/$10). It rejects effort `none`, so `ThinkingLevel = tlNone` is sent as `low` and costs a few more output tokens. **Claude: `claude-haiku-5-5`** (was `claude-haiku-4-5-20251001`): ten times cheaper ($0.10/$0.50 vs $1/$5) with 1M context instead of 200K. It thinks by default (effort `medium`), rejects `temperature`/`top_p`/`top_k` (not sent), and its tokenizer counts about 30% more tokens for the same text. The direct `TAiClaudeChat` now starts with `Max_Tokens = 16000` (was 4096, too tight once thinking counts against it), the same as the registry. To keep the old models, set `Model := 'gpt-6-sol'` / `'claude-haiku-4-5-20251001'`. Tested live with an empty `Model` through `TAiChatConnection` and with the direct components (text, `tlNone`, image)
 - **December 2026 model review, checked against the live APIs** (13/13 live through `TAiChatConnection`). New: `gpt-6.2-sol` ($2/$10), `gpt-6.2-astra` and `gpt-6.3-astra` ($8/$40), `gpt-image-2.6-flare` / `-sunburst`; `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-nano-banana-3`, `gemini-omni-1.2-flash` (Gemini from the docs only: no working key); `grok-4.7` / `grok-4.6` (500K, $2/$6), `grok-imagine-image-2.0`, `grok-imagine-video-1.5-lite`; `glm-5.4` (forced thinking; registered without vision, since it did not see a base64 image in the test); `mistral-large-latest` is now Large 4 (reasoning, vision) and `voxtral-mini-tts-3`. Aliases for what Google now reroutes: `gemini-4-argon` → `gemini-4-carbon` (from Dec 15, at Carbon rates), `gemini-2.5-pro` → `gemini-3.8-flash`, `gemini-2.5-flash` → `gemini-3.5-flash-lite`, `gemini-omni-1.1-flash` → `-1.2-flash`, and the `aa_gemini-2.5-*` profiles → `gemini-3.8-flash`; `pixtral-large-latest` (retired) → `mistral-large-latest`
 - Fix (Mistral): **`magistral-medium-latest` / `magistral-small-latest` returned 400** — they are now aliases of Medium 3.5 / Small 4 and reject `prompt_mode: "reasoning"`; they get `reasoning_effort` like their model. **`mistral-medium-latest` with its registry default (`tlMedium`) also returned 400**: Medium 3.5 now accepts only `none`/`high`, like Small 4 (`tlMedium` and above → `high`, `tlLow` and below → `none`). Large 4 takes `low`/`medium`/`high`. Regression case `chat.glm-mistral.request`
 - Fix (Claude): **`FastMode` with `claude-opus-4-8` returned 400** — Anthropic removed fast mode from Opus 4.8 on 2026-11-30; the driver no longer sends `speed` there (the model runs at normal speed)

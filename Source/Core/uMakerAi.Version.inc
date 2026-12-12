@@ -3,15 +3,15 @@
 const
   MAKERAI_VERSION_MAJOR    = 4;
   MAKERAI_VERSION_MINOR    = 1;
-  MAKERAI_VERSION_RELEASE  = 0;
+  MAKERAI_VERSION_RELEASE  = 1;
   MAKERAI_VERSION_BUILD    = 0;
 
 // Version String Formats
 const
   MAKERAI_VERSION_SHORT    = '4.1';
-  MAKERAI_VERSION_FULL     = '4.1.0.0';
-  MAKERAI_VERSION_STRING   = 'MakerAi Suite v4.1.0.0';
-  MAKERAI_VERSION_DISPLAY  = 'MakerAi Suite Library v4.1 - MakerGQL: parameters, functions, aggregates, paths, OPTIONAL MATCH, schema, semantic search and writes (Nov 2026)';
+  MAKERAI_VERSION_FULL     = '4.1.1.0';
+  MAKERAI_VERSION_STRING   = 'MakerAi Suite v4.1.1.0';
+  MAKERAI_VERSION_DISPLAY  = 'MakerAi Suite Library v4.1.1 - VQL gives the same results in memory, PostgreSQL and SQLite; December 2026 models (Dec 2026)';
 
 // Product Information
 const
@@ -22,7 +22,7 @@ const
 
 // Build Information
 const
-  MAKERAI_BUILD_DATE       = '2026-11-23';
+  MAKERAI_BUILD_DATE       = '2026-12-12';
   MAKERAI_BUILD_TIME       = '12:00:00';
   MAKERAI_BUILD_PLATFORM   = {$IFDEF WIN32}'Win32'{$ENDIF}
                             {$IFDEF WIN64}'Win64'{$ENDIF}
@@ -39,7 +39,7 @@ const
 // API Compatibility
 const
   MAKERAI_API_LEVEL        = 41;        // Internal API level for compatibility
-  MAKERAI_BREAKING_CHANGE  = True;      // True if this version has breaking changes (v4.1: MakerGQL RETURN with columns returns a table, numeric strings compare as numbers; Claude thinking display)
+  MAKERAI_BREAKING_CHANGE  = True;      // True if this version has breaking changes (v4.1.1: new OpenAI/Claude default models; VQL filters behave as in SQL and no longer change the component)
   MAKERAI_LEGACY_SUPPORT   = True;      // True = Support for v2.x components
 
 {******************************************************************************}
@@ -224,6 +224,28 @@ const
   - NEW: Demo 072-A2AFederation showcasing the full A2A stack without an LLM
   - NOTE: the legacy HTTP+SSE MCP transport is formally Deprecated by spec
          2026-07-28 (earliest removal July 2027). Prefer HTTP or StdIO
+
+  Version 4.1.1 (2026-12-12)
+  - BEHAVIOUR: default models - OpenAI gpt-6.2-sol (was gpt-6-sol; tlNone is
+         sent as effort low), Claude claude-haiku-5-5 (was haiku-4-5, thinks
+         by default); TAiClaudeChat starts with Max_Tokens 16000 (was 4096)
+  - BEHAVIOUR: VQL no longer changes the component (no USING = SearchOptions;
+         MATCH and LANGUAGE do not touch Entidad/LexicalLanguage); in-memory
+         filters: = IN LIKE case-sensitive, LIKE only % and _, numeric text
+         compares as numbers; quotes are doubled and backslash is a plain char
+  - FIX: VQL returned wrong results (NOT LIKE/BETWEEN/CONTAINS, >= on text,
+         decimals on a comma locale, LIMIT 0); PostgreSQL and SQLite drivers
+         now give the same results as memory (tests 071 and 072); list
+         metadata can be saved; a memory leak on every vector search
+  - FIX: MakerGQL against PostgreSQL (embedding column, label upsert, SHOW
+         SCHEMA counted in the database, LoadFromDriver); DeleteNode left
+         neighbours pointing at freed relationships
+  - FIX: Mistral magistral/medium reasoning_effort 400; Claude FastMode on
+         opus-4-8 400; OpenAI 6.2/6.3 tlNone; GLM 5.4 thinking always on
+  - NEW: VQL $parameters, NOT, EXPLAIN with the WHERE, DISTINCT ON fetches
+         more candidates, MakerVQL_SystemPrompt.md; December 2026 models
+         (gpt-6.2/6.3, Gemini 4 carbon/neon/hydrogen, grok-4.7, glm-5.4,
+         Mistral Large 4) with aliases for the retired ones
 
   Version 4.1.0 (2026-11-23)
   - BEHAVIOUR: MakerGQL RETURN shapes the result. A RETURN with properties,
