@@ -910,12 +910,12 @@ begin
     .ExpectEquals('required|required|auto|auto|none');
 
   // --- OpenAI (request, sin red) ---
-  // Default gpt-6-sol (sucesor de gpt-5.1, misma franja de precio), tambien
-  // en TAiChatConnection; GPT-6 no acepta effort 'minimal' (la 5.x si): se
+  // Default gpt-6.2-sol desde v4.1.1 (antes gpt-6-sol), tambien en
+  // TAiChatConnection; con tlNone/tlMinimal pide low; GPT-6 no acepta effort 'minimal' (la 5.x si): se
   // pide low; xhigh/max salen tal cual.
   FRunner.AddCase('chat.openai.request')
     .Input('chat:openai-request')
-    .ExpectEquals('conn=gpt-6-sol|gpt-6-sol/medium|gpt-6-sol/low|gpt-5.6-luna/minimal|gpt-6-luna/max|' +
+    .ExpectEquals('conn=gpt-6.2-sol|gpt-6.2-sol/medium|gpt-6-sol/low|gpt-5.6-luna/minimal|gpt-6-luna/max|' +
       'gpt-6.2-sol/low|gpt-6.3-astra/low|makerai=mk-gpt-oss-20b');
 
   // --- GPT-Live (TAiOpenAiLiveChat, sin red) ---
@@ -1018,7 +1018,7 @@ begin
   // en 4.6), minimal -> low. El alias del retirado opus-4-1 va a opus-5-5.
   FRunner.AddCase('chat.claude.request')
     .Input('chat:claude-request')
-    .ExpectEquals('s55/required=tc=auto,effort=-|s5/required=tc=any,effort=-|' +
+    .ExpectEquals('default=claude-haiku-5-5|conn=claude-haiku-5-5|s55/required=tc=auto,effort=-|s5/required=tc=any,effort=-|' +
       's5/required+tool=tc=auto,effort=-|o55/max=tc=auto,effort=max|o5/xhigh=tc=auto,effort=xhigh|' +
       's46/xhigh=tc=auto,effort=high|o55/minimal=tc=auto,effort=low|alias=claude-opus-5-5');
 
@@ -4158,7 +4158,12 @@ begin
   begin
     var Parts := TStringList.Create;
     var Cp := TClaudeProbeChat.Create(nil);
+    var Conn := TAiChatConnection.Create(nil);
     try
+      // Default claude-haiku-5-5 desde v4.1.1, en el componente y en la conexion
+      Parts.Add('default=' + Cp.Model);
+      Conn.DriverName := 'Claude';
+      Parts.Add('conn=' + Conn.Params.Values['Model']);
       Parts.Add('s55/required=' + Cp.Req('claude-sonnet-5-5', 'required', tlDefault));
       Parts.Add('s5/required=' + Cp.Req('claude-sonnet-5', 'required', tlDefault));
       Parts.Add('s5/required+tool=' + Cp.Req('claude-sonnet-5', 'required', tlDefault, True));
@@ -4169,6 +4174,7 @@ begin
       Parts.Add('alias=' + TAiChatFactory.Instance.GetBaseModel('Claude', 'claude-opus-4-1'));
       Result := String.Join('|', Parts.ToStringArray);
     finally
+      Conn.Free;
       Cp.Free;
       Parts.Free;
     end;

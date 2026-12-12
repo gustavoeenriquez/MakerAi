@@ -224,11 +224,12 @@ begin
     ApiKey := '@OPENAI_API_KEY';
   if Url = '' then
     Url := GlOpenAIUrl;
-  // gpt-6-sol desde v3.8: sucesor de gpt-5.1 en la misma franja de precio
-  // ($2/$10). Se asigna SIEMPRE: el constructor de TAiChat deja 'gpt-5', asi
-  // que el antiguo "if Model = ''" nunca se cumplia y un TAiOpenChat creado
-  // directamente usaba gpt-5 (que se apaga el 11 dic 2026), no gpt-5.1.
-  Model := 'gpt-6-sol';
+  // gpt-6.2-sol desde v4.1.1 (antes gpt-6-sol, desde v3.8): mismo precio
+  // ($2/$10), pero no acepta effort none/minimal (OpenAiEffort pide low).
+  // Se asigna SIEMPRE: el constructor de TAiChat deja 'gpt-5', asi que el
+  // antiguo "if Model = ''" nunca se cumplia y un TAiOpenChat creado
+  // directamente usaba gpt-5 (apagado el 11 dic 2026).
+  Model := 'gpt-6.2-sol';
 
   FReasoningSummary := rsmDefault;
   // Capacidades configuradas via Initializations.pas (ModelConfig.ModelCaps/SessionCaps)
@@ -326,7 +327,7 @@ class procedure TAiOpenChat.RegisterDefaultParams(Params: TStrings);
 begin
   Params.Clear;
   Params.Add('ApiKey=@OPENAI_API_KEY');
-  Params.Add('Model=gpt-6-sol');
+  Params.Add('Model=gpt-6.2-sol');
   Params.Add('Url=https://api.openai.com/v1/');
 end;
 

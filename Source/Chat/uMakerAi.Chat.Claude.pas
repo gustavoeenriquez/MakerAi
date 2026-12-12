@@ -422,8 +422,8 @@ class procedure TAiClaudeChat.RegisterDefaultParams(Params: TStrings);
 Begin
   Params.Clear;
   Params.Add('ApiKey=@CLAUDE_API_KEY');
-  Params.Add('Model=claude-haiku-4-5-20251001');
-  Params.Add('Max_Tokens=4096');
+  Params.Add('Model=claude-haiku-5-5');
+  Params.Add('Max_Tokens=16000');
   Params.Add('URL=https://api.anthropic.com/v1/');
 End;
 
@@ -500,8 +500,12 @@ begin
   FCompactionBlocks := TDictionary<TAiChatMessage, string>.Create;
 
   // Valores por defecto
-  Model := 'claude-haiku-4-5-20251001';
-  Max_tokens := 4096;
+  // claude-haiku-5-5 desde v4.1.1 (antes claude-haiku-4-5-20251001): 10x mas
+  // barato ($0.10/$0.50) y 1M de contexto. Razona por defecto (effort medium)
+  // y el razonamiento cuenta en max_tokens: 16000, igual que el registro
+  // (con 4096 una respuesta larga podia quedarse sin texto).
+  Model := 'claude-haiku-5-5';
+  Max_tokens := 16000;
   Url := GlAIUrl;
   FEnableMemory := False;
   FEnableThinking := False;
@@ -769,7 +773,7 @@ begin
 
   LModel := TAiChatFactory.Instance.GetBaseModel(GetDriverName, Model);
   if LModel = '' then
-    LModel := 'claude-haiku-4-5-20251001';
+    LModel := 'claude-haiku-5-5';
 
   // Clasificacion por familia (ver IsClaudeAdaptiveOnly / IsClaude46 arriba):
   // adaptive-only = 4.7/4.8/5 (budget y sampling devuelven 400); 4.6 = adaptive
