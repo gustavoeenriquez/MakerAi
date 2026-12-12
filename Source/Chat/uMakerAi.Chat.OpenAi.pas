@@ -183,8 +183,12 @@ begin
   LModel := AModel.ToLower;
   if (ALevel = tlMinimal) and LModel.StartsWith('gpt-6') then
     Result := 'low'
+  // Sin 'none' (400 "Supported values are: low, medium, high, xhigh, and max",
+  // verificado contra el API): gpt-6-astra, gpt-6.1-sol y toda la 6.2/6.3
+  // (sol y astra, dic 12/2026). Se pide como low.
   else if (ALevel = tlNone) and
-          (LModel.StartsWith('gpt-6-astra') or LModel.StartsWith('gpt-6.1-sol')) then
+          (LModel.StartsWith('gpt-6-astra') or LModel.StartsWith('gpt-6.1-sol') or
+           LModel.StartsWith('gpt-6.2') or LModel.StartsWith('gpt-6.3')) then
     Result := 'low';
   // gpt-5.x-pro (5.2/5.4/5.5) solo acepta medium/high/xhigh: lo de abajo se
   // sube a medium y max se baja a xhigh (verificado oct 27/2026).

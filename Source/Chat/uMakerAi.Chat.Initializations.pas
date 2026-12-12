@@ -397,13 +397,47 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'Tool_Active',  'True');
   TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ThinkingLevel', 'tlMedium');
 
+  // --- GPT-6.2 Sol / Astra (oct 31 y nov 3/2026) y GPT-6.3 Astra (dic 11/2026) ---
+  // https://developers.openai.com/api/docs/models/gpt-6.2-sol (gpt-6.2-astra,
+  // gpt-6.3-astra). 1.05M ctx (922K de entrada), 128K out. Responses, Chat
+  // Completions y Batch. Verificado contra el API dic 12/2026: effort SOLO
+  // low/medium/high/xhigh/max ('none' y 'minimal' dan 400; el driver pide
+  // tlNone/tlMinimal como low) y temperature da 400 (el gate gpt-6 de
+  // ModelRequiresDefaultSampling ya lo omite). Por encima de 272K de entrada:
+  // input 2x y output 1.5x. Fast 2x; ultrafast 3x hasta feb 28/2027 (luego 6x).
+  // Sol 6.2: texto + imagen, $2/$10 ($0.10 cached).
+  Model := 'gpt-6.2-sol';
+  TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'Max_Tokens',    '32768');
+  TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'SessionCaps',  '[cap_Image, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'Tool_Active',  'True');
+  TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ThinkingLevel', 'tlMedium');
+
+  // Astra 6.2 y 6.3: el "general-purpose" de OpenAI, $8/$40 ($0.40 cached).
+  // 6.3 acepta ademas audio de entrada (el driver no lo declara: Responses API
+  // sin cap_Audio probado). Computer use igual que gpt-6-astra: opt-in con
+  // cap_ComputerUse.
+  for Model in ['gpt-6.2-astra', 'gpt-6.3-astra'] do
+  begin
+    TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'Max_Tokens',    '32768');
+    TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
+    TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'SessionCaps',  '[cap_Image, cap_Reasoning]');
+    TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'Tool_Active',  'True');
+    TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ThinkingLevel', 'tlHigh');
+  end;
+
   // ------- Generacion de imagenes ------
   // https://platform.openai.com/docs/guides/images
   // ModelCaps=[]: usa endpoint dedicado; Gap=[cap_GenImage] activa InternalRunImageGeneration
   // Familia gpt-image-2.5 (sep 2026): flare = rapido y de alta calidad,
   // sunburst = premium para edicion fina. Ambos con fondo transparente real
   // y calidad xhigh/max. Endpoints: /images/generations y /images/edits.
-  for Model in ['gpt-image-2.5-flare', 'gpt-image-2.5-flare-2026-09-08',
+  // gpt-image-2.6-flare / -sunburst (oct 29/2026): mismos endpoints; agregan
+  // un ajuste de complejidad, ediciones guiadas por marcas, salida SVG y GIF
+  // animado (ver la guia de imagen). Flare: $8 entrada / $30 salida por 1M de
+  // tokens de imagen.
+  for Model in ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst',
+                'gpt-image-2.5-flare', 'gpt-image-2.5-flare-2026-09-08',
                 'gpt-image-2.5-sunburst', 'gpt-image-2.5-sunburst-2026-09-08'] do
   begin
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',       '[]');
@@ -412,6 +446,8 @@ Begin
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ResponseTimeOut', '36000');
   end;
 
+  // gpt-image-2 (y gpt-image-2-2026-04-21) se APAGAN el 10 feb 2027;
+  // reemplazo: gpt-image-2.6-sunburst o -flare. Convertir en alias despues.
   Model := 'gpt-image-2';
   TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',       '[]');
   TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'SessionCaps',     '[cap_GenImage]');
@@ -670,6 +706,11 @@ Begin
   //  - la doc pide timeouts de cliente de al menos 20 minutos.
   // Precio intro hasta nov 30/2026: $2/$10 (luego $4/$20); sin free tier.
   // cap_CodeInterpreter no se declara: la doc de Argon no lo menciona.
+  //
+  // DEPRECADO dic 1/2026: desde el 15 dic 2026 el API enruta gemini-4-argon a
+  // gemini-4-carbon, cobrado a tarifa de Carbon. Queda como alias de Carbon
+  // (GetBaseModel lo resuelve antes de armar el request) con sus mismos params.
+  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'gemini-4-argon', 'gemini-4-carbon');
   Model := 'gemini-4-argon';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Max_Tokens',   '32768');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',
@@ -679,6 +720,41 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ThinkingLevel',   'tlMedium');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active',     'True');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ResponseTimeOut', '1200000');
+
+  // ------- Gemini 4 Carbon / Neon / Hydrogen (GA nov 10, 18 y 12/2026) ------
+  // https://ai.google.dev/gemini-api/docs/models (revisado dic 12/2026, SIN
+  // prueba runtime: la GEMINI_API_KEY da "API key not valid").
+  // 1M ctx, entrada texto/imagen/audio/video/documentos. Misma superficie que
+  // Argon (thinkingLevel, sin sampling; el gate por version >= 3 los cubre).
+  //  - Carbon: el de mas razonamiento (sucesor de Argon). Puede gastar mas
+  //    tokens de thinking: la doc pide revisar max_output_tokens y timeouts.
+  //  - Neon: frontier y mas rapido que Carbon; thinking low/medium/high/xhigh
+  //    (default high).
+  //  - Hydrogen: codigo y agentes del dia a dia, rapido y eficiente; el que la
+  //    doc recomienda para proyectos nuevos. Thinking hasta xhigh.
+  // XHIGH: el driver lo manda solo a neon/hydrogen (tlXHigh/tlMax).
+  // Desde ene 12/2027 la escritura de cache en Gemini 4 cuesta 1.25x.
+  Model := 'gemini-4-carbon';
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Max_Tokens',   '32768');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',
+    '[cap_Image, cap_Audio, cap_Video, cap_Pdf, cap_WebSearch, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps',
+    '[cap_Image, cap_Audio, cap_Video, cap_Pdf, cap_WebSearch, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ThinkingLevel',   'tlMedium');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active',     'True');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ResponseTimeOut', '1200000');
+
+  for Model in ['gemini-4-neon', 'gemini-4-hydrogen'] do
+  begin
+    TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Max_Tokens',   '32768');
+    TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',
+      '[cap_Image, cap_Audio, cap_Video, cap_Pdf, cap_WebSearch, cap_Reasoning]');
+    TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps',
+      '[cap_Image, cap_Audio, cap_Video, cap_Pdf, cap_WebSearch, cap_Reasoning]');
+    TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ThinkingLevel',   'tlMedium');
+    TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active',     'True');
+    TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ResponseTimeOut', '600000');
+  end;
 
   // ------- Gemini 3.8 TTS (estables, sep 22 2026) ------
   // Reemplazo oficial de gemini-2.5-flash-preview-tts. Mismo schema en ambos.
@@ -716,6 +792,14 @@ Begin
   // Nano Banana 2.1 (GA oct 6/2026): generacion y edicion conversacional.
   // Resoluciones 1K/2K/4K (ImageParams.Params 'imageSize') y relaciones
   // extremas 1:4, 4:1, 1:8, 8:1 ('aspectRatio'). Sin prueba runtime.
+  // Nano Banana 3 (GA dic 8/2026, solo tier pago): transparencia, capas,
+  // edicion con mascara y salida hasta 8K. Nano Banana 2.1 sigue sin fecha
+  // de apagado. Sin prueba runtime.
+  Model := 'gemini-nano-banana-3';
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',   '[cap_Image, cap_GenImage]');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps', '[cap_Image, cap_GenImage]');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active', 'False');
+
   Model := 'gemini-nano-banana-2.1';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',   '[cap_Image, cap_GenImage]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps', '[cap_Image, cap_GenImage]');
@@ -747,9 +831,16 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps', '[cap_GenVideo]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active', 'False');
 
-  // ------- Gemini Omni 1.1 Flash (estable) -- video con audio nativo ------
-  // Generacion, edicion y extension de video. Sin prueba runtime: mismo
-  // registro que el preview.
+  // ------- Gemini Omni 1.2 Flash (GA nov 5/2026) -- video con audio nativo ------
+  // Generacion, edicion y extension de video. Sin prueba runtime.
+  Model := 'gemini-omni-1.2-flash';
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',   '[]');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps', '[cap_GenVideo]');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active', 'False');
+
+  // gemini-omni-1.1-flash: DEPRECADO; el API lo enruta a omni-1.2-flash desde
+  // el 10 dic 2026. Alias.
+  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'gemini-omni-1.1-flash', 'gemini-omni-1.2-flash');
   Model := 'gemini-omni-1.1-flash';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',   '[]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps', '[cap_GenVideo]');
@@ -774,18 +865,20 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps',  '[cap_Image, cap_ComputerUse]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active',  'True');
 
-  // ------- Familia 2.5: acceso LIMITADO (Google solo la sirve a cuentas que
-  // ya la usaban; sin fecha de apagado). Se conserva para esas cuentas; para
-  // proyectos nuevos usar gemini-3.8-flash.
-  // ------- Gemini 2.5 Flash -- 1M ctx, 65K output, multimodal completo ------
-  // https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash
-  // Entrada: Audio, Video, PDF, Imagenes; WebSearch+CodeInterpreter+Thinking nativos
+  // ------- Familia 2.5 ------
+  // DEPRECADOS dic 1/2026: el API enruta gemini-2.5-pro a gemini-3.8-flash y
+  // gemini-2.5-flash a gemini-3.5-flash-lite, con cambios que rompen
+  // (thinking_level en vez de thinking_budget, sin sampling). Quedan como alias
+  // de su destino para que el driver arme el request de la familia 3.x.
+  // gemini-2.5-flash-lite NO esta deprecado.
+  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'gemini-2.5-flash', 'gemini-3.5-flash-lite');
   Model := 'gemini-2.5-flash';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Max_Tokens',   '65536');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',
     '[cap_Image, cap_Audio, cap_Video, cap_Pdf, cap_WebSearch, cap_Reasoning, cap_CodeInterpreter]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps',
     '[cap_Image, cap_Audio, cap_Video, cap_Pdf, cap_WebSearch, cap_Reasoning, cap_CodeInterpreter]');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ThinkingLevel', 'tlLow');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active', 'True');
 
   // ------- Gemini 2.5 Flash Lite -- budget/rapido, multimodal ------
@@ -796,14 +889,15 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps',
     '[cap_Image, cap_Audio, cap_Video, cap_Pdf]');
 
-  // ------- Gemini 2.5 Pro -- 1M ctx, alta capacidad ------
-  // https://ai.google.dev/gemini-api/docs/models/gemini-2.5-pro
+  // gemini-2.5-pro -> alias de gemini-3.8-flash (ver arriba)
+  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'gemini-2.5-pro', 'gemini-3.8-flash');
   Model := 'gemini-2.5-pro';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Max_Tokens',   '65536');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',
     '[cap_Image, cap_Audio, cap_Video, cap_Pdf, cap_WebSearch, cap_Reasoning, cap_CodeInterpreter]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps',
     '[cap_Image, cap_Audio, cap_Video, cap_Pdf, cap_WebSearch, cap_Reasoning, cap_CodeInterpreter]');
+  TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ThinkingLevel', 'tlMedium');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active', 'True');
 
   // ------- Gemini 3 Pro Preview -- APAGADO por Google ------
@@ -894,24 +988,26 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Asynchronous', 'False');
 
   // ------- Perfiles personalizados (aa_*) ------
-  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'aa_gemini-2.5-pro-pdf', 'gemini-2.5-pro');
+  // Los aa_gemini-2.5-* apuntan desde dic 2026 a gemini-3.8-flash: la familia
+  // 2.5 se enruta a la 3.x y GetBaseModel no encadena alias.
+  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'aa_gemini-2.5-pro-pdf', 'gemini-3.8-flash');
   Model := 'aa_gemini-2.5-pro-pdf';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',   '[cap_Image, cap_Pdf]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps', '[cap_Image, cap_Pdf]');
 
-  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'aa_gemini-2.5-flash-pdf', 'gemini-2.5-flash');
+  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'aa_gemini-2.5-flash-pdf', 'gemini-3.8-flash');
   Model := 'aa_gemini-2.5-flash-pdf';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',   '[cap_Image, cap_Pdf]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps', '[cap_Image, cap_Pdf]');
 
-  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'aa_gemini-2.5-flash-code-interpreter', 'gemini-2.5-flash');
+  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'aa_gemini-2.5-flash-code-interpreter', 'gemini-3.8-flash');
   Model := 'aa_gemini-2.5-flash-code-interpreter';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',
     '[cap_Image, cap_Pdf, cap_CodeInterpreter, cap_WebSearch]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps',
     '[cap_Image, cap_Pdf, cap_CodeInterpreter, cap_WebSearch]');
 
-  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'aa_gemini-2.5-flash-web-search', 'gemini-2.5-flash');
+  TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'aa_gemini-2.5-flash-web-search', 'gemini-3.8-flash');
   Model := 'aa_gemini-2.5-flash-web-search';
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',   '[cap_Image, cap_WebSearch]');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps', '[cap_Image, cap_WebSearch]');
@@ -1436,11 +1532,19 @@ Begin
 
   // ------- Modelos frontier/generalistas (vision + reasoning_effort) ------
   // https://docs.mistral.ai/getting-started/models/overview
-  // mistral-large-latest -> Mistral Large 3 (v25.12), 256K ctx, vision + tools
-  // Hereda defaults: ModelCaps=[cap_Image], Tool_Active=True
+  // mistral-large-latest -> Mistral Large 4 (public preview oct 6/2026; alias
+  // mistral-large-4 / -4-0): vision + tools + razonamiento (bloques 'thinking'
+  // en content). reasoning_effort SOLO low/medium/high ('none' da 400,
+  // verificado dic 12/2026). Large 3 sigue como mistral-large-2512 (hereda
+  // defaults: vision + tools, sin razonamiento).
+  Model := 'mistral-large-latest';
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps',  '[cap_Image, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ThinkingLevel', 'tlMedium');
 
   // mistral-medium-latest -> Mistral Medium 3.5 (v26.04), 256K ctx, vision + reasoning_effort + tools
-  // Razonamiento configurable via reasoning_effort (low/medium/high); ver driver
+  // Desde dic 2026 reasoning_effort SOLO none|high (low/medium dan 400, como
+  // Small 4): con tlMedium el driver manda high; ver driver
   Model := 'mistral-medium-latest';
   TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
   TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps',  '[cap_Image, cap_Reasoning]');
@@ -1460,25 +1564,31 @@ Begin
   // ministral-3b-latest  -> 262K ctx, vision + tools
   // Todos heredan defaults: ModelCaps=[cap_Image], Tool_Active=True
 
-  // ------- Razonamiento: Magistral (NO vision) ------
+  // ------- Razonamiento: Magistral ------
+  // Desde dic 2026 (GET /v1/models) magistral-medium-latest es alias de
+  // mistral-medium-3.5 y magistral-small-latest de mistral-small-2603: ya
+  // tienen vision y prompt_mode=reasoning da 400. El driver les manda
+  // reasoning_effort como a su modelo (ver TAiMistralChat).
   // https://docs.mistral.ai/getting-started/models/reasoning
   Model := 'magistral-medium-latest';
-  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',    '[cap_Reasoning]');
-  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps',  '[cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps',  '[cap_Image, cap_Reasoning]');
   TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ThinkingLevel', 'tlMedium');
 
   TAiChatFactory.Instance.RegisterCustomModel('Mistral', 'aa_magistral-medium-high', 'magistral-medium-latest');
   Model := 'aa_magistral-medium-high';
-  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',    '[cap_Reasoning]');
-  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps',  '[cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps',  '[cap_Image, cap_Reasoning]');
   TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ThinkingLevel', 'tlHigh');
 
   Model := 'magistral-small-latest';
-  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',    '[cap_Reasoning]');
-  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps',  '[cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps',  '[cap_Image, cap_Reasoning]');
   TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ThinkingLevel', 'tlMedium');
 
   // ------- Codigo: Devstral + Codestral ------
+  // OJO dic 2026: devstral-latest y devstral-small-latest ya no figuran en la
+  // lista y el API responde con mistral-medium-3-5 (verificado dic 12/2026).
   // devstral-latest -> Devstral 2 (v25.12), 256K ctx, agente de codigo, tools
   Model := 'devstral-latest';
   TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',   '[]');
@@ -1499,8 +1609,10 @@ Begin
   // pixtral-12b-latest -> 128K ctx, vision + tools
   // Hereda defaults: ModelCaps=[cap_Image], Tool_Active=True
 
-  // pixtral-large-latest -> 131K ctx, vision + tools (frontier multimodal)
-  // Hereda defaults
+  // pixtral-12b-latest responde hoy con ministral-14b-latest (dic 12/2026).
+  // pixtral-large-latest: RETIRADO ("Invalid model", dic 12/2026) -> alias de
+  // mistral-large-latest.
+  TAiChatFactory.Instance.RegisterCustomModel('Mistral', 'pixtral-large-latest', 'mistral-large-latest');
 
   // ------- Audio STT: Voxtral ------
   // cap_Audio: procesa audio nativo; usar con ChatMode=cmTranscription
@@ -1519,6 +1631,15 @@ Begin
   // ------- Voxtral TTS (mar 23/2026) -- texto a voz con clonado zero-shot ------
   // Gap [cap_GenAudio] activa InternalRunNativeSpeechGeneration del driver
   // (POST /v1/audio/speech). Formatos: mp3/wav/pcm/flac/opus (TtsFormat)
+  // voxtral-mini-tts-2603 (y voxtral-mini-latest / -realtime-2602) se
+  // DEPRECAN el 28 feb 2027. Sucesor: familia Voxtral 3 (public preview oct
+  // 20/2026): voxtral-mini-tts-3 probado en vivo dic 12/2026 con la misma voz
+  // (en_paul_neutral). Transcripcion: voxtral-mini/small-transcribe-3.
+  Model := 'voxtral-mini-tts-3';
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',   '[]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps', '[cap_GenAudio]');
+  TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'Tool_Active', 'False');
+
   Model := 'voxtral-mini-tts-2603';
   TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'ModelCaps',   '[]');
   TAiChatFactory.Instance.RegisterUserParam('Mistral', Model, 'SessionCaps', '[cap_GenAudio]');
@@ -1574,6 +1695,18 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'SessionCaps', '[cap_Image, cap_Reasoning]');
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'Max_Tokens',  '32000');
 
+  // ------- Grok 4.6 / 4.7 (ago y sep 2026) ------
+  // 500K ctx, $2/M in, $0.50 cached, $6/M out (<200K; 2x por encima).
+  // grok-4.7 es el que xAI recomienda para codigo y chat (dic 2026). Razonan
+  // siempre; aceptan reasoning_effort (el driver lo manda a todo grok-4*) y
+  // temperature. Probados en vivo dic 12/2026 (texto); vision segun la familia.
+  for Model in ['grok-4.7', 'grok-4.6'] do
+  begin
+    TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'ModelCaps',   '[cap_Image, cap_Reasoning]');
+    TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'SessionCaps', '[cap_Image, cap_Reasoning]');
+    TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'Max_Tokens',  '32000');
+  end;
+
   // ------- Grok Build (coding, 256K ctx, reasoning siempre activo) ------
   // $1/M in, $2/M out (<200K). Sin vision confirmada.
   Model := 'grok-build-0.1';
@@ -1611,6 +1744,12 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'SessionCaps', '[cap_GenImage]');
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'Tool_Active', 'False');
 
+  // grok-imagine-image-2.0 (ago 2026): $0.04/img
+  Model := 'grok-imagine-image-2.0';
+  TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'ModelCaps',   '[]');
+  TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'SessionCaps', '[cap_GenImage]');
+  TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'Tool_Active', 'False');
+
   Model := 'grok-imagine-image-quality';
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'ModelCaps',   '[]');
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'SessionCaps', '[cap_GenImage]');
@@ -1625,6 +1764,12 @@ Begin
   // Gap=[cap_GenVideo] activa InternalRunImageVideoGeneration
   // grok-imagine-video $0.05/seg; grok-imagine-video-1.5 $0.08/seg
   Model := 'grok-imagine-video';
+  TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'ModelCaps',   '[]');
+  TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'SessionCaps', '[cap_GenVideo]');
+  TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'Tool_Active', 'False');
+
+  // grok-imagine-video-1.5-lite (sep 2026): $0.02/seg, el mas barato
+  Model := 'grok-imagine-video-1.5-lite';
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'ModelCaps',   '[]');
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'SessionCaps', '[cap_GenVideo]');
   TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'Tool_Active', 'False');
@@ -1826,6 +1971,21 @@ Begin
   // FORCED thinking: no se puede desactivar (el driver siempre manda enabled);
   // reasoning_effort low/high/max (default max) via ThinkingLevel
   Model := 'glm-5.3';
+  TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'Max_Tokens',    '32768');
+  TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'ModelCaps',    '[cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'SessionCaps',  '[cap_Reasoning]');
+  TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'ThinkingLevel', 'tlMedium');
+
+  // ------- GLM-5.4 (nov 23/2026) -- flagship, primer Loop Transformer ------
+  // 1M ctx / 128K out. Thinking FORZADO (disabled = error 1210, verificado
+  // dic 12/2026; el driver lo cubre igual que glm-5.3) y reasoning_effort
+  // low/high/max. Precio no publicado en la doc.
+  // VISION: la doc dice que acepta imagenes (image_url con URL o data URI),
+  // pero en la prueba de dic 12/2026 una imagen roja en base64 salio "Negro"
+  // / "Blanco" (glm-5.3-flash, con el mismo request, dice "Rojo"). Se registra
+  // sin cap_Image hasta que funcione: con SessionCaps [cap_Image] el puente de
+  // vision describe la imagen con otro modelo.
+  Model := 'glm-5.4';
   TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'Max_Tokens',    '32768');
   TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'ModelCaps',    '[cap_Reasoning]');
   TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'SessionCaps',  '[cap_Reasoning]');

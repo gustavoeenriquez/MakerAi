@@ -99,7 +99,7 @@ uses
   uMakerAi.Agents.ToolRegistry,
   uMakerAi.Tools.Skills, uMakerAi.Tools.Shell, uMakerAi.Utils.DiffUpdater, uMakerAi.Tools.ComputerUse,
   uMakerAi.Chat.Gemini, uMakerAi.Gemini.Speech, uMakerAi.Gemini.WebSearch, uMakerAi.Chat.Claude, uMakerAi.Chat.MakerAi,
-  uMakerAi.Chat.MiniMax,
+  uMakerAi.Chat.MiniMax, uMakerAi.Chat.GLM, uMakerAi.Chat.Mistral,
   uMakerAi.Localization,
   uRegression.Fixtures;
 
@@ -867,7 +867,25 @@ begin
     .ExpectEquals('3.8/medium=temp=no,level=MEDIUM|3.7/minimal=temp=no,level=LOW|' +
       '3.8/max=temp=no,level=HIGH|3.6=temp=no,level=MEDIUM|3.0=temp=si,level=MEDIUM|' +
       '4/low=temp=no,level=LOW|' +
-      'alias=gemini-3.1-pro-preview,gemini-nano-banana-2.1,gemini-3.1-pro-preview');
+      'neon/max=temp=no,level=XHIGH|hydrogen/xhigh=temp=no,level=XHIGH|carbon/xhigh=temp=no,level=HIGH|' +
+      'alias=gemini-3.1-pro-preview,gemini-nano-banana-2.1,gemini-3.1-pro-preview,' +
+      'gemini-4-carbon,gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.8-flash|' +
+      '2.5-pro=temp=no,level=MEDIUM');
+
+  // GLM y Mistral (request, sin red; dic 2026, verificado contra los APIs):
+  // glm-5.4 tiene thinking forzado como glm-5.3 (disabled = error 1210) y
+  // reasoning_effort; magistral-*-latest son hoy alias de mistral-medium-3.5 /
+  // small-2603 y prompt_mode=reasoning da 400: llevan reasoning_effort como su
+  // modelo; Small 4 y Medium 3.5 solo aceptan none|high (Medium aceptaba
+  // low|medium|high hasta oct 2026) y mistral-large-latest (Large 4)
+  // low|medium|high.
+  FRunner.AddCase('chat.glm-mistral.request')
+    .Input('chat:glm-mistral-request')
+    .ExpectEquals('glm54/sin-cap=thinking=enabled,effort=low|glm53/high=thinking=enabled,effort=max|' +
+      'glm47/sin-cap=thinking=disabled,effort=-|' +
+      'magistral-m/medium=effort=high,pm=-|magistral-s/medium=effort=high,pm=-|' +
+      'medium/medium=effort=high,pm=-|large/low=effort=low,pm=-|large/max=effort=high,pm=-|' +
+      'small/low=effort=none,pm=-');
 
   // MiniMax (oct 27/2026, driver nuevo sin key para probar en vivo): el request
   // segun la doc. reasoning_split siempre true, sin temperature (el API la
@@ -898,7 +916,7 @@ begin
   FRunner.AddCase('chat.openai.request')
     .Input('chat:openai-request')
     .ExpectEquals('conn=gpt-6-sol|gpt-6-sol/medium|gpt-6-sol/low|gpt-5.6-luna/minimal|gpt-6-luna/max|' +
-      'makerai=mk-gpt-oss-20b');
+      'gpt-6.2-sol/low|gpt-6.3-astra/low|makerai=mk-gpt-oss-20b');
 
   // --- GPT-Live (TAiOpenAiLiveChat, sin red) ---
   // session.start: modelo y audio en la sesion (no en la URL), delegacion a
@@ -3348,6 +3366,63 @@ begin
 end;
 
 type
+  // Expone el request de GLM y Mistral (InitChatCompletions es protegido).
+  // Devuelve 'thinking=<type|->,effort=<..|->' (GLM) y
+  // 'effort=<..|->,pm=<prompt_mode|->' (Mistral).
+  TGLMProbeChat = class(TAiGLMChat)
+  public
+    function Req(const AModel: string; ACaps: TAiCapabilities; ALevel: TAiThinkingLevel): string;
+  end;
+
+  TMistralProbeChat = class(TAiMistralChat)
+  public
+    function Req(const AModel: string; ALevel: TAiThinkingLevel): string;
+  end;
+
+function TGLMProbeChat.Req(const AModel: string; ACaps: TAiCapabilities; ALevel: TAiThinkingLevel): string;
+var
+  J: TJSONObject;
+  LThink, LEffort: string;
+begin
+  Model := AModel;
+  ModelConfig.ModelCaps := ACaps;
+  ModelConfig.ThinkingLevel := ALevel;
+  if Messages.Count = 0 then
+    Messages.Add(TAiChatMessage.Create('hola', 'user'));
+  J := TJSONObject.ParseJSONValue(InitChatCompletions) as TJSONObject;
+  try
+    if not J.TryGetValue<string>('thinking.type', LThink) then
+      LThink := '-';
+    if not J.TryGetValue<string>('reasoning_effort', LEffort) then
+      LEffort := '-';
+    Result := 'thinking=' + LThink + ',effort=' + LEffort;
+  finally
+    J.Free;
+  end;
+end;
+
+function TMistralProbeChat.Req(const AModel: string; ALevel: TAiThinkingLevel): string;
+var
+  J: TJSONObject;
+  LEffort, LMode: string;
+begin
+  Model := AModel;
+  ModelConfig.ThinkingLevel := ALevel;
+  if Messages.Count = 0 then
+    Messages.Add(TAiChatMessage.Create('hola', 'user'));
+  J := TJSONObject.ParseJSONValue(InitChatCompletions) as TJSONObject;
+  try
+    if not J.TryGetValue<string>('reasoning_effort', LEffort) then
+      LEffort := '-';
+    if not J.TryGetValue<string>('prompt_mode', LMode) then
+      LMode := '-';
+    Result := 'effort=' + LEffort + ',pm=' + LMode;
+  finally
+    J.Free;
+  end;
+end;
+
+type
   // Expone el request que arma el driver Qwen (InitChatCompletions es protegido)
   TQwenProbeChat = class(TAiQwenChat)
   public
@@ -4049,6 +4124,9 @@ begin
       Parts.Add(Op.Req('gpt-6-sol', tlMinimal));
       Parts.Add(Op.Req('gpt-5.6-luna', tlMinimal));    // la 5.x si acepta minimal
       Parts.Add(Op.Req('gpt-6-luna', tlMax));
+      // dic 2026: la 6.2/6.3 no acepta 'none' (400): se pide low
+      Parts.Add(Op.Req('gpt-6.2-sol', tlNone));
+      Parts.Add(Op.Req('gpt-6.3-astra', tlNone));
       // TAiMakerAiChat hereda de TAiOpenChat pero habla con el broker
       var Mk := TAiMakerAiChat.Create(nil);
       try
@@ -4125,6 +4203,30 @@ begin
     Exit;
   end;
 
+  if AScenario = 'chat:glm-mistral-request' then
+  begin
+    var Parts := TStringList.Create;
+    var Gl := TGLMProbeChat.Create(nil);
+    var Mi := TMistralProbeChat.Create(nil);
+    try
+      Parts.Add('glm54/sin-cap=' + Gl.Req('glm-5.4', [], tlLow));
+      Parts.Add('glm53/high=' + Gl.Req('glm-5.3', [cap_Reasoning], tlHigh));
+      Parts.Add('glm47/sin-cap=' + Gl.Req('glm-4.7', [], tlDefault));
+      Parts.Add('magistral-m/medium=' + Mi.Req('magistral-medium-latest', tlMedium));
+      Parts.Add('magistral-s/medium=' + Mi.Req('magistral-small-latest', tlMedium));
+      Parts.Add('medium/medium=' + Mi.Req('mistral-medium-latest', tlMedium));
+      Parts.Add('large/low=' + Mi.Req('mistral-large-latest', tlLow));
+      Parts.Add('large/max=' + Mi.Req('mistral-large-latest', tlMax));
+      Parts.Add('small/low=' + Mi.Req('mistral-small-latest', tlLow));
+      Result := String.Join('|', Parts.ToStringArray);
+    finally
+      Mi.Free;
+      Gl.Free;
+      Parts.Free;
+    end;
+    Exit;
+  end;
+
   if AScenario = 'chat:gemini-request' then
   begin
     var Parts := TStringList.Create;
@@ -4138,10 +4240,20 @@ begin
       // gemini-4-argon (oct 2026): antes el gate Contains('gemini-3') lo
       // mandaba al camino thinkingBudget de la 2.5
       Parts.Add('4/low=' + Gp.Request('gemini-4-argon', tlLow));
+      // dic 2026: XHIGH solo en neon/hydrogen; carbon lo baja a HIGH
+      Parts.Add('neon/max=' + Gp.Request('gemini-4-neon', tlMax));
+      Parts.Add('hydrogen/xhigh=' + Gp.Request('gemini-4-hydrogen', tlXHigh));
+      Parts.Add('carbon/xhigh=' + Gp.Request('gemini-4-carbon', tlXHigh));
       Parts.Add('alias=' +
         TAiChatFactory.Instance.GetBaseModel('Gemini', 'gemini-3-pro-preview') + ',' +
         TAiChatFactory.Instance.GetBaseModel('Gemini', 'imagen-4.0-generate-001') + ',' +
-        TAiChatFactory.Instance.GetBaseModel('Gemini', 'aa_gemini-3-pro-fast'));
+        TAiChatFactory.Instance.GetBaseModel('Gemini', 'aa_gemini-3-pro-fast') + ',' +
+        TAiChatFactory.Instance.GetBaseModel('Gemini', 'gemini-4-argon') + ',' +
+        TAiChatFactory.Instance.GetBaseModel('Gemini', 'gemini-2.5-pro') + ',' +
+        TAiChatFactory.Instance.GetBaseModel('Gemini', 'gemini-2.5-flash') + ',' +
+        TAiChatFactory.Instance.GetBaseModel('Gemini', 'aa_gemini-2.5-flash-pdf'));
+      // gemini-2.5-pro ya no manda thinkingBudget: el alias lo lleva a la 3.x
+      Parts.Add('2.5-pro=' + Gp.Request('gemini-2.5-pro', tlMedium));
       Result := String.Join('|', Parts.ToStringArray);
     finally
       Gp.Free;

@@ -991,30 +991,30 @@ begin
     FClient.Asynchronous := Self.Asynchronous;
     AJSONObject.AddPair('stream', TJSONBool.Create(FClient.Asynchronous));
 
-    // Razonamiento: Magistral usa prompt_mode=reasoning; Small4/Medium3.5 usan reasoning_effort
+    // Razonamiento: reasoning_effort en Small 4, Medium 3.5 y Large 4.
+    // Desde dic 2026 magistral-medium-latest y magistral-small-latest son ALIAS
+    // de mistral-medium-3.5 y mistral-small-2603 (GET /v1/models), y
+    // prompt_mode=reasoning da 400 "Reasoning prompt mode is not enabled for
+    // this model" (code 3051, verificado dic 12/2026): se tratan como su modelo.
+    // Valores aceptados (verificado contra el API dic 12/2026, code 3051 si no):
+    //  - mistral-large-latest (Large 4): low|medium|high ('none' da 400).
+    //  - Small 4 y Medium 3.5 (y sus alias magistral-*): SOLO none|high. Small
+    //    ya era asi en oct 2026; Medium 3.5 aceptaba low|medium|high y desde
+    //    dic 2026 tambien rechaza low y medium.
+    // La escalera ampliada se lleva al valor mas cercano que el modelo acepta.
     if ModelConfig.ThinkingLevel <> tlDefault then
     begin
-      if LModel.StartsWith('magistral') then
-        AJSONObject.AddPair('prompt_mode', 'reasoning')
-      else
-      begin
-        // mistral-small-2603 (Small 4) y mistral-medium-2604 (Medium 3.5).
-        // Small 4 solo acepta none|high (oct 2026: 'medium' devuelve 400, code 3051):
-        // tlLow -> none, tlMedium/tlHigh -> high. Medium 3.5 sigue con low|medium|high.
-        if LModel.StartsWith('mistral-small') then
-        begin
-          case ModelConfig.ThinkingLevel of
-            tlLow:            AJSONObject.AddPair('reasoning_effort', 'none');
-            tlMedium, tlHigh: AJSONObject.AddPair('reasoning_effort', 'high');
-          end;
+      if LModel.StartsWith('mistral-large') then
+        case ModelConfig.ThinkingLevel of
+          tlNone, tlMinimal, tlLow: AJSONObject.AddPair('reasoning_effort', 'low');
+          tlMedium:                 AJSONObject.AddPair('reasoning_effort', 'medium');
+          tlHigh, tlXHigh, tlMax:   AJSONObject.AddPair('reasoning_effort', 'high');
         end
-        else
-          case ModelConfig.ThinkingLevel of
-            tlLow:    AJSONObject.AddPair('reasoning_effort', 'low');
-            tlMedium: AJSONObject.AddPair('reasoning_effort', 'medium');
-            tlHigh:   AJSONObject.AddPair('reasoning_effort', 'high');
-          end;
-      end;
+      else
+        case ModelConfig.ThinkingLevel of
+          tlNone, tlMinimal, tlLow:         AJSONObject.AddPair('reasoning_effort', 'none');
+          tlMedium, tlHigh, tlXHigh, tlMax: AJSONObject.AddPair('reasoning_effort', 'high');
+        end;
     end;
 
     // 7. --- Finalizaci?n y Devoluci?n del JSON ---

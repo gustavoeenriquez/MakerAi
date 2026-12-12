@@ -142,7 +142,7 @@ type
     FCacheSystemPrompt: Boolean;
     FCacheTTL: String;
     // Fase ago 2026
-    FFastMode: Boolean;             // speed:"fast" — solo opus-5/opus-4-8
+    FFastMode: Boolean;             // speed:"fast" — solo opus-5/fable-5-2/mythos-5-2
     FEnableCompaction: Boolean;     // compaction server-side (beta)
     FRefusalFallbackModel: string;  // fallbacks server-side ante refusal
     // Bloques compaction recibidos, por mensaje assistant: deben reenviarse
@@ -218,7 +218,7 @@ type
     property ThinkingDisplay: string read FThinkingDisplay write FThinkingDisplay;
     Property ServiceTier: String read FServiceTier write FServiceTier;
     // Fast mode (research preview): ~2.5x mas tokens/segundo a 2x precio.
-    // Solo claude-opus-5 / claude-opus-4-8 (en otros modelos se ignora)
+    // Solo claude-opus-5 / opus-5-5 / fable-5-2 / mythos-5-2 (en otros se ignora)
     property FastMode: Boolean read FFastMode write FFastMode default False;
     // Compaction server-side (beta): al acercarse al limite de contexto el
     // API resume el historial antiguo automaticamente. El driver preserva y
@@ -571,13 +571,14 @@ begin
             AModel.StartsWith('claude-sonnet-4-6');
 end;
 
-// Fast mode (speed:"fast"): opus-5 (y 5.5), opus-4-8 y, desde nov 2026,
-// fable-5-2 / mythos-5-2 (GA, sin beta; aceptan igual el header que manda el
-// driver). En fable-5-1 y anteriores no existe.
+// Fast mode (speed:"fast"): opus-5 (y 5.5) y, desde nov 2026, fable-5-2 /
+// mythos-5-2 (GA, sin beta; aceptan igual el header que manda el driver).
+// En fable-5-1 y anteriores no existe. opus-4-8 lo perdio el 2026-11-30: desde
+// entonces speed da 400 ("does not support the `speed` parameter", verificado
+// dic 12/2026), asi que ya no se manda y el modelo corre a velocidad normal.
 function IsClaudeFastCapable(const AModel: string): Boolean;
 begin
   Result := AModel.StartsWith('claude-opus-5') or
-            AModel.StartsWith('claude-opus-4-8') or
             AModel.StartsWith('claude-fable-5-2') or
             AModel.StartsWith('claude-mythos-5-2');
 end;
@@ -1027,7 +1028,7 @@ begin
     if Assigned(jContext) then
       AJSONObject.AddPair('context_management', jContext);
 
-    // Fast mode (research preview): solo opus-5/opus-4-8; en otros se ignora
+    // Fast mode: solo opus-5/opus-5-5/fable-5-2/mythos-5-2; en otros se ignora
     if FFastMode then
     begin
       if IsClaudeFastCapable(LModel) then

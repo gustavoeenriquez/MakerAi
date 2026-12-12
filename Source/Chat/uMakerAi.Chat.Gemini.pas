@@ -1240,7 +1240,14 @@ begin
         case ModelConfig.ThinkingLevel of
           tlLow, tlMinimal, tlNone: JThinking.AddPair('thinkingLevel', 'LOW');
           tlMedium:                 JThinking.AddPair('thinkingLevel', 'MEDIUM');
-          tlHigh, tlXHigh, tlMax:   JThinking.AddPair('thinkingLevel', 'HIGH');
+          tlHigh:                   JThinking.AddPair('thinkingLevel', 'HIGH');
+          // XHIGH solo en gemini-4-neon y gemini-4-hydrogen (changelog nov 12 y
+          // 18/2026); el resto lo baja a HIGH.
+          tlXHigh, tlMax:
+            if LModelName.StartsWith('gemini-4-neon') or LModelName.StartsWith('gemini-4-hydrogen') then
+              JThinking.AddPair('thinkingLevel', 'XHIGH')
+            else
+              JThinking.AddPair('thinkingLevel', 'HIGH');
         else
           JThinking.AddPair('thinkingLevel', 'HIGH'); // Default para Gemini 3
         end;

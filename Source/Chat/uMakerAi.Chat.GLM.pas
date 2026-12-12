@@ -199,12 +199,16 @@ begin
     if ModelSupportsThinking(LModel) then
     begin
       jThinking := TJSonObject.Create;
-      if (cap_Reasoning in ModelConfig.ModelCaps) or StartsText('glm-5.3', LModel) then
+      // glm-5.3* y glm-5.4 (dic 2026) tienen thinking FORZADO: disabled da
+      // error 1210 ("always engages in thinking", verificado dic 12/2026).
+      if (cap_Reasoning in ModelConfig.ModelCaps) or StartsText('glm-5.3', LModel) or
+         StartsText('glm-5.4', LModel) then
       begin
         jThinking.AddPair('type', 'enabled');
         // reasoning_effort documentado solo en glm-5.2/5.3; valores low/high/max
         // (default del API: max). Mismo mapeo que DeepSeek V4.
-        if StartsText('glm-5.2', LModel) or StartsText('glm-5.3', LModel) then
+        if StartsText('glm-5.2', LModel) or StartsText('glm-5.3', LModel) or
+           StartsText('glm-5.4', LModel) then
         begin
           // La escalera ampliada (v3.8) se lleva al nivel mas cercano: antes
           // tlNone/tlMinimal/tlXHigh/tlMax no enviaban nada y el API usaba
