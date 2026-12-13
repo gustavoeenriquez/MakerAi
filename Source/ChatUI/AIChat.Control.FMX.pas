@@ -21,6 +21,19 @@ uses
   AIChat.Bubble,
   AIChat.VirtualList;
 
+// C++Builder: el nombre de esta unidad (AIChat.Control.FMX) da el namespace
+// Aichat::Control::Fmx, y dentro de el "Fmx::Skia" ya no es el Fmx de
+// Embarcadero. Los alias arreglan esta cabecera, y sin el using implicito de
+// Aichat::Control el nombre Fmx no queda ambiguo en las demas (AIChat.Input...).
+// Delphi no lo ve: solo cambia el .hpp generado. Las lineas con llaves van
+// como (*$HPPEMIT ...*): una } dentro de {$...} cierra la directiva.
+{$HPPEMIT '#define NO_USING_NAMESPACE_AICHAT_CONTROL'}
+(*$HPPEMIT 'namespace Aichat { namespace Control { namespace Fmx {'*)
+{$HPPEMIT '  namespace Skia = ::Fmx::Skia;'}
+{$HPPEMIT '  namespace Types = ::Fmx::Types;'}
+{$HPPEMIT '  namespace Menus = ::Fmx::Menus;'}
+(*$HPPEMIT '} } }'*)
+
 procedure Register;
 
 type
