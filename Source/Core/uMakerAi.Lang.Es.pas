@@ -523,7 +523,7 @@ const
     'utils.audio.wav',                  'Formato WAV inválido o no reconocido',
     'utils.audio.waveout',              'waveOutOpen falló con el error %d',
     'utils.capture.android',            'La captura de pantalla no está implementada en Android',
-    'utils.python.arch',                'Error de arquitectura: la aplicación está compilada para %s, pero Python normalmente se instala en 64 bits. Recompila para Win64 (Project > Options > Building > Delphi Compiler > Target platforms), instala Python de 32 bits desde https://www.python.org/downloads/ o usa la DLL de Python de 32 bits (python310-32.dll).',
+    'utils.python.arch',                'Error de arquitectura: la aplicación está compilada para %s, pero Python normalmente se instala en 64 bits. Recompila para Win64 (Project > Options > Building ' + '> Delphi Compiler > Target platforms), instala Python de 32 bits desde https://www.python.org/downloads/ o usa la DLL de Python de 32 bits (python310-32.dll).',
     'utils.voice.bits',                 'Bits por muestra inválidos: %d. Los valores válidos son 8 o 16 bits.',
     'utils.voice.channels',             'Número de canales inválido: %d. Los valores válidos son 1 (mono) o 2 (estéreo).',
     'utils.voice.device',               'DeviceID inválido: %d. El rango válido es 0 a %d, o WAVE_MAPPER.',
