@@ -179,6 +179,10 @@ Un proyecto por capítulo, en `Demos/Libro/capNN-tema/`. La app FMX `LaderaApp` 
 
 Los proyectos se generan con scripts `_crear_*.py` que se borran después; los `.pas/.fmx/.dpr` van en UTF-8 con BOM y CRLF. Requieren `OPENAI_API_KEY` (cap 8+ también `TYPESAFE_API_KEY`). El manuscrito vive fuera del repo (`D:\Documentos\LibroIA\manuscript-v4`).
 
+### C++Builder (`Demos/CppBuilder/`)
+
+Cinco consolas C++ (desde dic 13 2026), versiones de demos Delphi de la serie: `01-ChatStreaming` (094), `02-Funciones` (cap 11), `03-Conocimiento` (cap 13), `04-MCP` (100) y `05-GrafoAgentes` (098). Grupo `MakerAiCppDemos.groupproj`, Win32/Win64/Win64x, probadas con RAD Studio 13.2. Requisitos y trampas de usar MakerAI desde C++ en `CppBuilder/README.md`; reglas para escribir demos C++ en `CppBuilder/CLAUDE.md`.
+
 ## Common Runtime Dependencies
 
 - **Ollama**: Required for local models (default: `localhost:11434`)

@@ -1,0 +1,84 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{7ABB8910-936E-5C18-83AC-3A8287990DEF}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="01-ChatStreaming\ChatStreaming.cbproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="02-Funciones\Funciones.cbproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="03-Conocimiento\Conocimiento.cbproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="04-MCP\MCP.cbproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="05-GrafoAgentes\GrafoAgentes.cbproj">
+            <Dependencies/>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="ChatStreaming">
+        <MSBuild Projects="01-ChatStreaming\ChatStreaming.cbproj"/>
+    </Target>
+    <Target Name="ChatStreaming:Clean">
+        <MSBuild Projects="01-ChatStreaming\ChatStreaming.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="ChatStreaming:Make">
+        <MSBuild Projects="01-ChatStreaming\ChatStreaming.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="Funciones">
+        <MSBuild Projects="02-Funciones\Funciones.cbproj"/>
+    </Target>
+    <Target Name="Funciones:Clean">
+        <MSBuild Projects="02-Funciones\Funciones.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Funciones:Make">
+        <MSBuild Projects="02-Funciones\Funciones.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="Conocimiento">
+        <MSBuild Projects="03-Conocimiento\Conocimiento.cbproj"/>
+    </Target>
+    <Target Name="Conocimiento:Clean">
+        <MSBuild Projects="03-Conocimiento\Conocimiento.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Conocimiento:Make">
+        <MSBuild Projects="03-Conocimiento\Conocimiento.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="MCP">
+        <MSBuild Projects="04-MCP\MCP.cbproj"/>
+    </Target>
+    <Target Name="MCP:Clean">
+        <MSBuild Projects="04-MCP\MCP.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="MCP:Make">
+        <MSBuild Projects="04-MCP\MCP.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="GrafoAgentes">
+        <MSBuild Projects="05-GrafoAgentes\GrafoAgentes.cbproj"/>
+    </Target>
+    <Target Name="GrafoAgentes:Clean">
+        <MSBuild Projects="05-GrafoAgentes\GrafoAgentes.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="GrafoAgentes:Make">
+        <MSBuild Projects="05-GrafoAgentes\GrafoAgentes.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="ChatStreaming;Funciones;Conocimiento;MCP;GrafoAgentes"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="ChatStreaming:Clean;Funciones:Clean;Conocimiento:Clean;MCP:Clean;GrafoAgentes:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="ChatStreaming:Make;Funciones:Make;Conocimiento:Make;MCP:Make;GrafoAgentes:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>
