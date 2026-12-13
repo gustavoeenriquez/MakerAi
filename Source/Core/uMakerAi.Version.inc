@@ -3,15 +3,15 @@
 const
   MAKERAI_VERSION_MAJOR    = 4;
   MAKERAI_VERSION_MINOR    = 1;
-  MAKERAI_VERSION_RELEASE  = 1;
+  MAKERAI_VERSION_RELEASE  = 2;
   MAKERAI_VERSION_BUILD    = 0;
 
 // Version String Formats
 const
   MAKERAI_VERSION_SHORT    = '4.1';
-  MAKERAI_VERSION_FULL     = '4.1.1.0';
-  MAKERAI_VERSION_STRING   = 'MakerAi Suite v4.1.1.0';
-  MAKERAI_VERSION_DISPLAY  = 'MakerAi Suite Library v4.1.1 - VQL gives the same results in memory, PostgreSQL and SQLite; December 2026 models (Dec 2026)';
+  MAKERAI_VERSION_FULL     = '4.1.2.0';
+  MAKERAI_VERSION_STRING   = 'MakerAi Suite v4.1.2.0';
+  MAKERAI_VERSION_DISPLAY  = 'MakerAi Suite Library v4.1.2 - compiles again on Delphi 11 (Dec 2026)';
 
 // Product Information
 const
@@ -22,7 +22,7 @@ const
 
 // Build Information
 const
-  MAKERAI_BUILD_DATE       = '2026-12-12';
+  MAKERAI_BUILD_DATE       = '2026-12-13';
   MAKERAI_BUILD_TIME       = '12:00:00';
   MAKERAI_BUILD_PLATFORM   = {$IFDEF WIN32}'Win32'{$ENDIF}
                             {$IFDEF WIN64}'Win64'{$ENDIF}
@@ -39,7 +39,7 @@ const
 // API Compatibility
 const
   MAKERAI_API_LEVEL        = 41;        // Internal API level for compatibility
-  MAKERAI_BREAKING_CHANGE  = True;      // True if this version has breaking changes (v4.1.1: new OpenAI/Claude default models; VQL filters behave as in SQL and no longer change the component)
+  MAKERAI_BREAKING_CHANGE  = False;     // True if this version has breaking changes (v4.1.2: none; the last ones were in v4.1.1: new OpenAI/Claude default models, VQL filters behave as in SQL)
   MAKERAI_LEGACY_SUPPORT   = True;      // True = Support for v2.x components
 
 {******************************************************************************}
@@ -224,6 +224,13 @@ const
   - NEW: Demo 072-A2AFederation showcasing the full A2A stack without an LLM
   - NOTE: the legacy HTTP+SSE MCP transport is formally Deprecated by spec
          2026-07-28 (earliest removal July 2027). Prefer HTTP or StdIO
+
+  Version 4.1.2 (2026-12-13)
+  - FIX: the packages did not compile on Delphi 11 (E2056: string literals
+         may have at most 255 elements in the en/es/pt text tables).
+         MakerAI, MakerAi.RAG.Drivers and MakerAiDsg build again on
+         Delphi 11 (Win32/Win64); MakerAi.UI needs Skia, which Delphi 11
+         does not include (install Skia4Delphi)
 
   Version 4.1.1 (2026-12-12)
   - BEHAVIOUR: default models - OpenAI gpt-6.2-sol (was gpt-6-sol; tlNone is
