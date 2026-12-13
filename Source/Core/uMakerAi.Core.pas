@@ -314,7 +314,7 @@ uses
   uMakerAi.Localization,
   System.Net.URLClient, System.Net.HttpClientComponent
 {$IFDEF LINUX}
-  , uMakerAi.Utils.System
+  , uMakerAi.Utils.Process
 {$ENDIF}
   ;
 {$REGION 'Utilidades varias' }

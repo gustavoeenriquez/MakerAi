@@ -191,7 +191,7 @@
         <DCCReference Include="..\Core\uMakerAi.Skills.Format.pas"/>
         <DCCReference Include="..\Core\uMakerAi.Utils.CodeExtractor.pas"/>
         <DCCReference Include="..\Core\uMakerAi.Utils.PcmToWav.pas"/>
-        <DCCReference Include="..\Core\uMakerAi.Utils.System.pas"/>
+        <DCCReference Include="..\Core\uMakerAi.Utils.Process.pas"/>
         <DCCReference Include="..\Agents\uMakerAi.Agents.pas"/>
         <DCCReference Include="..\MCPServer\UMakerAi.MCPServer.Http.pas"/>
         <DCCReference Include="..\MCPServer\uMakerAi.MCPServer.Core.pas"/>

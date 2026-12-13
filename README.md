@@ -783,6 +783,10 @@ Small consoles with asserts that reproduce a specific issue against the live API
 
 ## 🔄 Changelog
 
+### Unreleased (dev)
+- ⚠️ Change: **the unit `uMakerAi.Utils.System` is now `uMakerAi.Utils.Process`** (same contents: `TUtilsSystem`, `TInteractiveProcessInfo`, the process and pipe handles). In C++Builder the old name became the namespace `Umakerai::Utils::System`, which clashes with the RTL `System` namespace, so no C++ project that included the MakerAI headers compiled. Delphi code that lists the unit in its `uses` must change the name (or add `uMakerAi.Utils.System=uMakerAi.Utils.Process` to the project's *Unit aliases*). Demos 012, 041 and 051 are updated
+- Fix: **C++Builder Win32 could not link MakerAI** (`Invalid object file`): the Delphi 13 Win32 compiler writes a broken object file when a procedure has three or more `for ... in ['a', 'b']` loops over literal string arrays. The loops in `uMakerAi.Chat.Initializations` now iterate `TArray<string>.Create(...)` (same models). Checked with RAD Studio 13.2: a C++Builder program calls Claude through `TAiChatConnection` on Win32, Win64 and Win64x. A C++ project needs `#pragma link "uMakerAi.Chat.Initializations"` to register the drivers; on Win32, link `MakerAI.lib` statically (linking through `MakerAI.bpi` still fails)
+
 ### v4.1.2 (2026-12-13)
 - Fix: **the packages did not compile on Delphi 11** (`E2056 String literals may have at most 255 elements`): the `utils.python.arch` message in the English, Spanish and Portuguese tables was longer. It is now split in two literals (same text). `MakerAI`, `MakerAi.RAG.Drivers` and `MakerAiDsg` build on Delphi 11 (Win32/Win64); `MakerAi.UI` needs Skia, which Delphi 11 does not include (Skia4Delphi)
 

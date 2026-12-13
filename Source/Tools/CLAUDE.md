@@ -153,7 +153,7 @@ All tools depend on:
 - `uMakerAi.Chat.Messages` - `TAiChatMessage`, `TAiToolsFunction`
 
 Some tools require additional utils:
-- `uMakerAi.Utils.System` - Process management for shell
+- `uMakerAi.Utils.Process` - Process management for shell
 - `uMakerAi.Utils.DiffUpdater` - Diff application for text editor
 - `uMakerAi.Utils.PcmToWav` - Audio format conversion
 

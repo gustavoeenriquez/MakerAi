@@ -94,7 +94,7 @@ URL=http://localhost:3001/sse
 
 ## Dependencies
 
-- `uMakerAi.Utils.System` - Subprocess management (`TUtilsSystem.StartInteractiveProcess`)
+- `uMakerAi.Utils.Process` - Subprocess management (`TUtilsSystem.StartInteractiveProcess`)
 - `uMakerAi.Core` - Core types (`TAiMediaFile`, `TToolTransportType`)
 - `uJSONHelper` - JSON parsing utilities
 

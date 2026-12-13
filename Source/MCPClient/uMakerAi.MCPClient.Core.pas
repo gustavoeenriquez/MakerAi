@@ -49,7 +49,7 @@ uses
 {$IF CompilerVersion < 35}
   uJSONHelper,
 {$ENDIF}
-  uMakerAi.Utils.System, uMakerAi.Core;
+  uMakerAi.Utils.Process, uMakerAi.Core;
 
 // --- Clase Base Abstracta ---
 const

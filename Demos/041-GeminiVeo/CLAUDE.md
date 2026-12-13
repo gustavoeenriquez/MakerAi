@@ -14,7 +14,7 @@ Requires MakerAI library units in the Delphi Library Path:
 - `uMakerAi.Gemini.Veo` - Veo API wrapper
 - `AIChat.Control.FMX` / `AIChat.Input` / `AIChat.Types` - chat UI (`TAIChatView`, `TAIChatInput`, Skia)
 - `uMakerAi.Core` - Core types (`TAiMediaFile`, `TAiMediaFiles`, `TAiFileCategory`)
-- `uMakerAi.utils.System` - Utility functions
+- `uMakerAi.Utils.Process` - Utility functions
 
 ## Architecture
 

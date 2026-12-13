@@ -59,7 +59,7 @@ uses
   uJSONHelper,
 {$ENDIF}
   uMakerAi.Core, uMakerAi.Chat.Tools, uMakerAi.Chat.Messages,
-  uMakerAi.Utils.System;  // TUtilsSystem.RunCommandLine — usado en bloque LINUX
+  uMakerAi.Utils.Process;  // TUtilsSystem.RunCommandLine — usado en bloque LINUX
 
 Type
 

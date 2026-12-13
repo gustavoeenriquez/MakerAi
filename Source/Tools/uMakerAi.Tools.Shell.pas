@@ -37,7 +37,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, System.JSON, System.StrUtils, System.Diagnostics,
-  System.Generics.Collections, uMakerAi.Utils.System, uMakerAi.Tools.Functions, uMakerAi.Chat.Messages
+  System.Generics.Collections, uMakerAi.Utils.Process, uMakerAi.Tools.Functions, uMakerAi.Chat.Messages
 {$IFDEF MSWINDOWS}
   , Winapi.Windows   // GetOEMCP: la codepage real en la que escribe cmd.exe
 {$ENDIF}

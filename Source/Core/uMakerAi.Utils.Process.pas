@@ -31,7 +31,10 @@
 // - Youtube: https://www.youtube.com/@cimamaker3945
 // - GitHub: https://github.com/gustavoeenriquez/
 
-unit uMakerAi.Utils.system;
+// Antes se llamaba uMakerAi.Utils.System (hasta la 4.1.2). Ese nombre generaba en C++
+// el namespace Umakerai::Utils::System, que choca con el System del RTL: ningun
+// proyecto C++Builder que incluyera las cabeceras de MakerAI compilaba.
+unit uMakerAi.Utils.Process;
 
 interface
 
