@@ -471,5 +471,5 @@ Detailed documentation is available in `Docs/Version 3/`:
 | [Demos/](Demos/CLAUDE.md) | Demo projects overview |
 | [Tests/RegressionSuite/](Tests/RegressionSuite/CLAUDE.md) | Suite de regresión (MCP, agentes, A2A, guardrails, evals) |
 | [Tests/Integration/](Tests/Integration/CLAUDE.md) | Pruebas de integración contra APIs reales (antes demos 014, 068 y 069) |
-| [Demos/CppBuilder/](Demos/CppBuilder/CLAUDE.md) | Demos de consola en C++Builder (chat, funciones, RAG, MCP, agentes) |
+| [Demos/CppBuilder/](Demos/CppBuilder/CLAUDE.md) | Demos en C++Builder: nueve de consola (chat, funciones, RAG, MCP, agentes, herramientas, memoria, aprobación, guardrails) y uno FMX con `TAIChatView` |
 | [Docs/](Docs/CLAUDE.md) | Documentation index |

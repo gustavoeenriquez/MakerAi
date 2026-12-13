@@ -18,6 +18,21 @@
         <Projects Include="05-GrafoAgentes\GrafoAgentes.cbproj">
             <Dependencies/>
         </Projects>
+        <Projects Include="06-HerramientasSistema\HerramientasSistema.cbproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="07-Memoria\Memoria.cbproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="08-Aprobacion\Aprobacion.cbproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="09-Guardrails\Guardrails.cbproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="10-ChatVentana\ChatVentana.cbproj">
+            <Dependencies/>
+        </Projects>
     </ItemGroup>
     <ProjectExtensions>
         <Borland.Personality>Default.Personality.12</Borland.Personality>
@@ -71,14 +86,59 @@
     <Target Name="GrafoAgentes:Make">
         <MSBuild Projects="05-GrafoAgentes\GrafoAgentes.cbproj" Targets="Make"/>
     </Target>
+    <Target Name="HerramientasSistema">
+        <MSBuild Projects="06-HerramientasSistema\HerramientasSistema.cbproj"/>
+    </Target>
+    <Target Name="HerramientasSistema:Clean">
+        <MSBuild Projects="06-HerramientasSistema\HerramientasSistema.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="HerramientasSistema:Make">
+        <MSBuild Projects="06-HerramientasSistema\HerramientasSistema.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="Memoria">
+        <MSBuild Projects="07-Memoria\Memoria.cbproj"/>
+    </Target>
+    <Target Name="Memoria:Clean">
+        <MSBuild Projects="07-Memoria\Memoria.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Memoria:Make">
+        <MSBuild Projects="07-Memoria\Memoria.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="Aprobacion">
+        <MSBuild Projects="08-Aprobacion\Aprobacion.cbproj"/>
+    </Target>
+    <Target Name="Aprobacion:Clean">
+        <MSBuild Projects="08-Aprobacion\Aprobacion.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Aprobacion:Make">
+        <MSBuild Projects="08-Aprobacion\Aprobacion.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="Guardrails">
+        <MSBuild Projects="09-Guardrails\Guardrails.cbproj"/>
+    </Target>
+    <Target Name="Guardrails:Clean">
+        <MSBuild Projects="09-Guardrails\Guardrails.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Guardrails:Make">
+        <MSBuild Projects="09-Guardrails\Guardrails.cbproj" Targets="Make"/>
+    </Target>
+    <Target Name="ChatVentana">
+        <MSBuild Projects="10-ChatVentana\ChatVentana.cbproj"/>
+    </Target>
+    <Target Name="ChatVentana:Clean">
+        <MSBuild Projects="10-ChatVentana\ChatVentana.cbproj" Targets="Clean"/>
+    </Target>
+    <Target Name="ChatVentana:Make">
+        <MSBuild Projects="10-ChatVentana\ChatVentana.cbproj" Targets="Make"/>
+    </Target>
     <Target Name="Build">
-        <CallTarget Targets="ChatStreaming;Funciones;Conocimiento;MCP;GrafoAgentes"/>
+        <CallTarget Targets="ChatStreaming;Funciones;Conocimiento;MCP;GrafoAgentes;HerramientasSistema;Memoria;Aprobacion;Guardrails;ChatVentana"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="ChatStreaming:Clean;Funciones:Clean;Conocimiento:Clean;MCP:Clean;GrafoAgentes:Clean"/>
+        <CallTarget Targets="ChatStreaming:Clean;Funciones:Clean;Conocimiento:Clean;MCP:Clean;GrafoAgentes:Clean;HerramientasSistema:Clean;Memoria:Clean;Aprobacion:Clean;Guardrails:Clean;ChatVentana:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="ChatStreaming:Make;Funciones:Make;Conocimiento:Make;MCP:Make;GrafoAgentes:Make"/>
+        <CallTarget Targets="ChatStreaming:Make;Funciones:Make;Conocimiento:Make;MCP:Make;GrafoAgentes:Make;HerramientasSistema:Make;Memoria:Make;Aprobacion:Make;Guardrails:Make;ChatVentana:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
 </Project>
