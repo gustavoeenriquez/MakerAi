@@ -74,6 +74,10 @@ uses
   uMakerAi.Embeddings.Generic;
   // uMakerAi.Embeddings.Llamacpp; // Solo demos — requiere makerai.gen.dll (Windows)
 
+// Los "for Model in" recorren TArray<string>.Create(...) y no una lista literal
+// ['a', 'b']: con tres o mas de esos bucles en un procedimiento, el compilador
+// Win32 de Delphi 13 genera un .obj que ilink32 rechaza ("Invalid object file"),
+// y C++Builder Win32 no puede enlazar MakerAI.
 Procedure InitChatModels;
 Var
   Model: String;
@@ -149,9 +153,9 @@ Begin
 
   // ------- Gemma 4 (vision + audio + reasoning nativo, tamaños: e4b / 4b / 12b / 27b) ------
   // gemma4 soporta imagen, audio y reasoning de forma nativa.
-  for Model in ['gemma4', 'gemma4:latest',
+  for Model in TArray<string>.Create('gemma4', 'gemma4:latest',
                 'gemma4:e2b', 'gemma4:e4b',
-                'gemma4:4b',  'gemma4:12b', 'gemma4:27b'] do
+                'gemma4:4b',  'gemma4:12b', 'gemma4:27b') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('Ollama', Model, 'ModelCaps',    '[cap_Image, cap_Audio, cap_Reasoning]');
     TAiChatFactory.Instance.RegisterUserParam('Ollama', Model, 'SessionCaps',  '[cap_Image, cap_Audio, cap_Reasoning]');
@@ -230,7 +234,7 @@ Begin
   // ------- Deep Research: APAGADOS (model_not_found, verificado oct 27/2026) ------
   // No hay sucesor "deep research" en el API; quedan como alias de gpt-6.1-sol
   // con las mismas tools (web search + code interpreter) y timeout largo.
-  for Model in ['o3-deep-research', 'o4-mini-deep-research'] do
+  for Model in TArray<string>.Create('o3-deep-research', 'o4-mini-deep-research') do
   begin
     TAiChatFactory.Instance.RegisterCustomModel('OpenAi', Model, 'gpt-6.1-sol');
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'Max_Tokens',    '32768');
@@ -298,7 +302,7 @@ Begin
   // Toda la familia: vision + reasoning + tools + prompt caching.
   // Sol = flagship; Terra = balance costo/capacidad; Luna = tier economico.
   // El alias 'gpt-5.6' enruta a Sol en el API.
-  for Model in ['gpt-5.6', 'gpt-5.6-sol'] do
+  for Model in TArray<string>.Create('gpt-5.6', 'gpt-5.6-sol') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'Max_Tokens',    '32768');
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
@@ -417,7 +421,7 @@ Begin
   // 6.3 acepta ademas audio de entrada (el driver no lo declara: Responses API
   // sin cap_Audio probado). Computer use igual que gpt-6-astra: opt-in con
   // cap_ComputerUse.
-  for Model in ['gpt-6.2-astra', 'gpt-6.3-astra'] do
+  for Model in TArray<string>.Create('gpt-6.2-astra', 'gpt-6.3-astra') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'Max_Tokens',    '32768');
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
@@ -436,9 +440,9 @@ Begin
   // un ajuste de complejidad, ediciones guiadas por marcas, salida SVG y GIF
   // animado (ver la guia de imagen). Flare: $8 entrada / $30 salida por 1M de
   // tokens de imagen.
-  for Model in ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst',
+  for Model in TArray<string>.Create('gpt-image-2.6-flare', 'gpt-image-2.6-sunburst',
                 'gpt-image-2.5-flare', 'gpt-image-2.5-flare-2026-09-08',
-                'gpt-image-2.5-sunburst', 'gpt-image-2.5-sunburst-2026-09-08'] do
+                'gpt-image-2.5-sunburst', 'gpt-image-2.5-sunburst-2026-09-08') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',       '[]');
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'SessionCaps',     '[cap_GenImage]');
@@ -464,7 +468,7 @@ Begin
   // 27/2026). Alias de gpt-image-1 para no romper configuraciones guardadas:
   // GetBaseModel lo resuelve antes de armar el payload, asi que no se mandan
   // los parametros propios de dall-e.
-  for Model in ['dall-e-3', 'dall-e-2'] do
+  for Model in TArray<string>.Create('dall-e-3', 'dall-e-2') do
   begin
     TAiChatFactory.Instance.RegisterCustomModel('OpenAi', Model, 'gpt-image-1');
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',       '[]');
@@ -482,7 +486,7 @@ Begin
   // Resto de la familia gpt-image visible en /v1/models (jul 2026). Sin estas
   // entradas heredan los defaults del driver (ModelCaps=[cap_Image]) -> gap
   // vacio -> la peticion sale por /responses -> "model was not found".
-  for Model in ['chatgpt-image-latest', 'gpt-image-1-mini', 'gpt-image-2-2026-04-21'] do
+  for Model in TArray<string>.Create('chatgpt-image-latest', 'gpt-image-1-mini', 'gpt-image-2-2026-04-21') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'ModelCaps',       '[]');
     TAiChatFactory.Instance.RegisterUserParam('OpenAi', Model, 'SessionCaps',     '[cap_GenImage]');
@@ -744,7 +748,7 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Tool_Active',     'True');
   TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ResponseTimeOut', '1200000');
 
-  for Model in ['gemini-4-neon', 'gemini-4-hydrogen'] do
+  for Model in TArray<string>.Create('gemini-4-neon', 'gemini-4-hydrogen') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'Max_Tokens',   '32768');
     TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',
@@ -964,7 +968,7 @@ Begin
   TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'imagen-4.0-generate-001',       'gemini-nano-banana-2.1');
   TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'imagen-4.0-fast-generate-001',  'gemini-nano-banana-2.1');
   TAiChatFactory.Instance.RegisterCustomModel('Gemini', 'imagen-4.0-ultra-generate-001', 'gemini-nano-banana-2.1');
-  for Model in ['imagen-4.0-generate-001', 'imagen-4.0-fast-generate-001', 'imagen-4.0-ultra-generate-001'] do
+  for Model in TArray<string>.Create('imagen-4.0-generate-001', 'imagen-4.0-fast-generate-001', 'imagen-4.0-ultra-generate-001') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'ModelCaps',       '[cap_Image, cap_GenImage]');
     TAiChatFactory.Instance.RegisterUserParam('Gemini', Model, 'SessionCaps',     '[cap_Image, cap_GenImage]');
@@ -1257,7 +1261,7 @@ Begin
   TAiChatFactory.Instance.RegisterCustomModel('Claude', 'claude-sonnet-4-0',        'claude-sonnet-5-5');
   TAiChatFactory.Instance.RegisterCustomModel('Claude', 'claude-opus-4-20250514',   'claude-opus-5-5');
   TAiChatFactory.Instance.RegisterCustomModel('Claude', 'claude-opus-4-0',          'claude-opus-5-5');
-  for Model in ['claude-sonnet-4-20250514', 'claude-sonnet-4-0', 'claude-opus-4-20250514', 'claude-opus-4-0'] do
+  for Model in TArray<string>.Create('claude-sonnet-4-20250514', 'claude-sonnet-4-0', 'claude-opus-4-20250514', 'claude-opus-4-0') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('Claude', Model, 'Max_Tokens', '32000');
     TAiChatFactory.Instance.RegisterUserParam('Claude', Model, 'ModelCaps',  '[cap_Image, cap_Pdf, cap_Reasoning]');
@@ -1700,7 +1704,7 @@ Begin
   // grok-4.7 es el que xAI recomienda para codigo y chat (dic 2026). Razonan
   // siempre; aceptan reasoning_effort (el driver lo manda a todo grok-4*) y
   // temperature. Probados en vivo dic 12/2026 (texto); vision segun la familia.
-  for Model in ['grok-4.7', 'grok-4.6'] do
+  for Model in TArray<string>.Create('grok-4.7', 'grok-4.6') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'ModelCaps',   '[cap_Image, cap_Reasoning]');
     TAiChatFactory.Instance.RegisterUserParam('Grok', Model, 'SessionCaps', '[cap_Image, cap_Reasoning]');
@@ -1996,7 +2000,7 @@ Begin
   // Igual que glm-5.3: thinking FORZADO (disabled = error 1210; el gate
   // StartsText('glm-5.3') del driver lo cubre) y reasoning_effort
   // low/high/max. Vision nativa. Verificado contra el API oct 27/2026.
-  for Model in ['glm-5.3-flash', 'glm-5.3-flashx'] do
+  for Model in TArray<string>.Create('glm-5.3-flash', 'glm-5.3-flashx') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'Max_Tokens',    '32768');
     TAiChatFactory.Instance.RegisterUserParam('GLM', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
@@ -2097,9 +2101,9 @@ Begin
 
   // ------- Familia M2.x (texto) -- generacion anterior ------
   // Siempre razonan: 'disabled' se acepta pero se ignora. Heredan los globales.
-  for Model in ['MiniMax-M2.7', 'MiniMax-M2.7-highspeed', 'MiniMax-M2.5',
+  for Model in TArray<string>.Create('MiniMax-M2.7', 'MiniMax-M2.7-highspeed', 'MiniMax-M2.5',
                 'MiniMax-M2.5-highspeed', 'MiniMax-M2.1', 'MiniMax-M2.1-highspeed',
-                'MiniMax-M2'] do
+                'MiniMax-M2') do
     TAiChatFactory.Instance.RegisterUserParam('MiniMax', Model, 'Max_Tokens', '16000');
 
   // ------------------------- QWEN (Alibaba Model Studio) ----------
@@ -2390,7 +2394,7 @@ Begin
   // thinking se puede apagar). Como toda la familia kimi-k, solo acepta
   // temperature=1 y top_p=0.95: el driver no los envia. Verificado contra el
   // API oct 27/2026.
-  for Model in ['kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed'] do
+  for Model in TArray<string>.Create('kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('Kimi', Model, 'Max_Tokens',   '16000');
     TAiChatFactory.Instance.RegisterUserParam('Kimi', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
@@ -2408,9 +2412,9 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('Kimi', Model, 'ModelCaps',    '[cap_Image, cap_Reasoning]');
   TAiChatFactory.Instance.RegisterUserParam('Kimi', Model, 'SessionCaps',  '[cap_Image, cap_Reasoning]');
 
-  for Model in ['kimi-k2.5', 'moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k',
+  for Model in TArray<string>.Create('kimi-k2.5', 'moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k',
                 'moonshot-v1-8k-vision-preview', 'moonshot-v1-32k-vision-preview',
-                'moonshot-v1-128k-vision-preview'] do
+                'moonshot-v1-128k-vision-preview') do
   begin
     TAiChatFactory.Instance.RegisterCustomModel('Kimi', Model, 'kimi-k3');
     TAiChatFactory.Instance.RegisterUserParam('Kimi', Model, 'Max_Tokens',   '16000');
@@ -2569,7 +2573,7 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'Tool_Active', 'True');
 
   // mk-local-fast, mk-local-coder: modelos locales sin vision (Mistral-small-latest)
-  for Model in ['mk-local-fast', 'mk-local-coder'] do
+  for Model in TArray<string>.Create('mk-local-fast', 'mk-local-coder') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'ModelCaps',   '[]');
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'SessionCaps', '[]');
@@ -2582,7 +2586,7 @@ Begin
   TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'Tool_Active', 'True');
 
   // mk-nanobanana family
-  for Model in ['mk-nanobanana', 'mk-nanobanana-2', 'mk-nanobanana-pro'] do
+  for Model in TArray<string>.Create('mk-nanobanana', 'mk-nanobanana-2', 'mk-nanobanana-pro') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'ModelCaps',   '[cap_Image]');
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'SessionCaps', '[cap_Image]');
@@ -2596,7 +2600,7 @@ Begin
   // 'mk-deepseek-v4-flash' es el nombre que el broker usaba en produccion y se
   // mantiene como alias. Sin cap_Reasoning = modo rapido, igual que en el
   // driver DeepSeek directo.
-  for Model in ['mk-deepseek-flash', 'mk-deepseek-v4-flash'] do
+  for Model in TArray<string>.Create('mk-deepseek-flash', 'mk-deepseek-v4-flash') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'ModelCaps',   '[]');
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'SessionCaps', '[]');
@@ -2613,8 +2617,8 @@ Begin
   // --- Generacion de imagenes ---
   // La familia 2.5 (flare/sunburst, sep 2026) acepta quality xhigh/max y fondo
   // transparente con alpha real; el broker traduce el nombre mk- al de OpenAi.
-  for Model in ['mk-gpt-image-1', 'mk-gpt-image-1.5', 'mk-gpt-image-1-mini', 'mk-gpt-image-2',
-                'mk-gpt-image-2.5-flare', 'mk-gpt-image-2.5-sunburst'] do
+  for Model in TArray<string>.Create('mk-gpt-image-1', 'mk-gpt-image-1.5', 'mk-gpt-image-1-mini', 'mk-gpt-image-2',
+                'mk-gpt-image-2.5-flare', 'mk-gpt-image-2.5-sunburst') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'ModelCaps',   '[]');
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'SessionCaps', '[cap_GenImage]');
@@ -2622,7 +2626,7 @@ Begin
   end;
 
   // --- STT (Transcripcion) ---
-  for Model in ['mk-whisper-large', 'mk-whisper-medium', 'mk-whisper-turbo'] do
+  for Model in TArray<string>.Create('mk-whisper-large', 'mk-whisper-medium', 'mk-whisper-turbo') do
   begin
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'ModelCaps',   '[cap_Audio]');
     TAiChatFactory.Instance.RegisterUserParam('MakerAi', Model, 'SessionCaps', '[cap_Audio]');
