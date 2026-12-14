@@ -322,8 +322,11 @@ type
     property User: string read FUser write FUser;
     // Default gpt-image-2.6-flare desde dic 14 2026: OpenAI apago gpt-image-1
     // (el default anterior) el 23 oct 2026, y antes dall-e-2/3. Un formulario
-    // que no guardo Model en el DFM pasa solo a la 2.6-flare (mismo precio
-    // que la 2.5; minimo 1024x1024 en imagenes fijas).
+    // que no guardo Model en el DFM pasa solo a la 2.6-flare (minimo
+    // 1024x1024 en imagenes fijas). Costo: en quality low a 1024x1024 la 2.6
+    // devuelve 824 tokens de salida frente a 196 de la 2.5-flare (medido dic
+    // 14/2026): ~4 veces mas tokens por imagen en low. Para gastar poco,
+    // fijar imGptImage25Flare.
     property Model: TAiImageModel read FModel write SetModel default TAiImageModel.imGptImage26Flare;
     // Nombre exacto que viaja en 'model'. Vacio -> se deriva de Model.
     // El porque, en ModelToString.

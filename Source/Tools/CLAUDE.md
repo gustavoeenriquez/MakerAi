@@ -99,7 +99,7 @@ The `Source/Tools/` directory contains capability components that extend LLM fun
     - `ifGif`/`ifSvg` on any other model fall back to png (`EffectiveOutputFormat`)
     - Mark-guided edits: `Edit(..., aMarkupFile)` sends the multipart file `markup` (transparent PNG, same size as the first image, marks where to change). 2.5/2.6 only, never with a mask (`tools.dalle.edit_markup`). Verified with 2.6-flare (star placed exactly in the marked circle); on 2.5 only per the API reference
   - `BuildGenerationRequest` / `BuildEditFields` are public (the request without network; suite cases `tools.dalle.gpt-image-26.*`); `Images` exposes every image of the last response
-  - **Default `Model` = `imGptImage26Flare` since Dec 14 2026** (Gustavo's decision) in `TAiDalle` and `TAiDalleImageTool`, constructor and published `default` together (suite case `tools.dalle.defaults`). The old default `gpt-image-1` was shut down by OpenAI on 2026-10-23. `dall-e-2/3` are shut down too (see `Source/Chat/CLAUDE.md`)
+  - **Default `Model` = `imGptImage26Flare` since Dec 14 2026** (Gustavo's decision) in `TAiDalle` and `TAiDalleImageTool`, constructor and published `default` together (suite case `tools.dalle.defaults`). The old default `gpt-image-1` was shut down by OpenAI on 2026-10-23. **Cost in low:** at `quality=low` 1024x1024 the 2.6 returns 824 output image tokens vs 196 for 2.5-flare (measured live Dec 14 2026, also confirmed by MKAIServer staging): ~4x more tokens per image; 2.5-flare is the cheap option. `dall-e-2/3` are shut down too (see `Source/Chat/CLAUDE.md`)
 
 - `uMakerAi.OpenAI.Sora.pas` - Video generation (`TAiSoraGenerator`)
   - Async methods: `GenerateFromText`, `GenerateFromImage`, `RemixVideo`
