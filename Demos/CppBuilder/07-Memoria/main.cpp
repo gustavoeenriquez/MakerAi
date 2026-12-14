@@ -21,7 +21,9 @@
 //   Memoria.exe            sesion 1 + sesion 2 (base nueva)
 //   Memoria.exe --sesion2  solo la sesion 2, con lo que quedo guardado
 //
-// Requiere OPENAI_API_KEY. Empresa, clientes, productos y precios ficticios.
+// Requiere OPENAI_API_KEY y un sqlite3.dll con FTS5 (en Win32, el de
+// https://sqlite.org/download.html junto al .exe: el de RAD Studio no sirve).
+// Empresa, clientes, productos y precios ficticios.
 // =============================================================================
 #include "..\Common\Ladera.h"
 #include <System.IOUtils.hpp>
@@ -37,6 +39,7 @@
 #include <FireDAC.Phys.SQLite.hpp>
 #include <FireDAC.Phys.SQLiteDef.hpp>
 #include <FireDAC.DApt.hpp>
+#include <FireDAC.Comp.Client.hpp>
 
 #include <uMakerAi.Memory.Types.hpp>
 #include <uMakerAi.Memory.hpp>
@@ -102,12 +105,51 @@ static void MostrarMemorias(TAiMemory* AMemoria)
   Log();
 }
 
+// TAiMemory necesita FTS5. El sqlite3.dll de 32 bits que trae RAD Studio en
+// bin es la 3.8.10 (2015), sin FTS5: se comprueba antes de gastar llamadas.
+static bool SqliteConFts5(String &AVersion)
+{
+  std::unique_ptr<TFDConnection> Con(new TFDConnection(NULL));
+  Con->DriverName = L"SQLite";
+  Con->Params->Values[L"Database"] = L":memory:";
+  Con->LoginPrompt = false;
+  Con->Open();
+  AVersion = Con->ExecSQLScalar(L"select sqlite_version()");
+  try
+  {
+    Con->ExecSQL(L"create virtual table prueba_fts5 using fts5(texto)");
+    return true;
+  }
+  catch (Exception &)
+  {
+    return false;
+  }
+}
+
+static void AvisarSinFts5(const String &AVersion)
+{
+#if defined(_WIN64)
+  const String Bits = L"64 bits", Zip = L"sqlite-dll-win-x64-*.zip";
+#else
+  const String Bits = L"32 bits", Zip = L"sqlite-dll-win-x86-*.zip";
+#endif
+  LogErr(L"El sqlite3.dll que se cargó (SQLite " + AVersion + L") no trae FTS5, y TAiMemory lo necesita.");
+  LogErr(L"Descarga el de " + Bits + L" de https://sqlite.org/download.html (\"Precompiled Binaries");
+  LogErr(L"for Windows\", " + Zip + L") y pon su sqlite3.dll junto a Memoria.exe.");
+}
+
 int main()
 {
   InitConsole();
   InitArgs();
   try
   {
+    String VersionSqlite;
+    if (!SqliteConFts5(VersionSqlite))
+    {
+      AvisarSinFts5(VersionSqlite);
+      return 1;
+    }
     if (FaltaClave(L"@OPENAI_API_KEY"))
       return 1;
     String DbPath = System::Ioutils::TPath::Combine(ExtractFilePath(ParamStr(0)), L"memoria_ladera.db");

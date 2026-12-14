@@ -39,7 +39,7 @@ Para correr Win64/Win64x desde una consola, `$(BDSCOMMONDIR)\Bpl\Win64` o `Bpl\W
 - FireDAC: los `#include` bastan, sin `#pragma link` (no hay `.o`; los paquetes ya los inicializan).
 - `AIChat.Control.FMX`: su `.hpp` trae alias de `Fmx::Skia`/`Types`/`Menus` y apaga el `using namespace Aichat::Control` (`{$HPPEMIT}` en la unidad, dic 13 2026). Sin eso el `.hpp` no compila en C++.
 - Win32 estático: si el enlazador pide `AcquireCredentialsHandleW` (TLS de WebSocket), `#pragma comment(lib, "secur32.lib")`. El FMX necesita `sk4d.dll` junto al `.exe` (`Redist\win32|win64` de RAD Studio).
-- El `sqlite3.dll` de 32 bits de `bin` de RAD Studio es la 3.8.10, sin FTS5: `07-Memoria` en Win32 falla con `no such module: fts5` si no tiene al lado un `sqlite3.dll` actual (probado con la 3.45.2).
+- El `sqlite3.dll` de 32 bits de `bin` de RAD Studio es la 3.8.10, sin FTS5: `07-Memoria` en Win32 falla con `no such module: fts5` si no tiene al lado un `sqlite3.dll` actual (probado con la 3.45.2). El demo lo comprueba al arrancar y avisa con el enlace de https://sqlite.org/download.html; la DLL no va en el repo.
 - Los `.cbproj` y el `.groupproj` los genera un script (`gen_cbproj.py`, fuera del repo): Win32 quita `MakerAI` de `PackageImports`/`LinkPackageImports`, pone `LinkPackageStatics=MakerAI.lib` y agrega `..\..\..\Source\Resources` (el `.lib` pide `uMakerAiResources.res`). Paquetes extra por demo (`carpeta:Nombre:paq1+paq2`): los de MakerAI van estáticos en Win32, los demás como paquete; un cuarto campo `Unidad=Forma` arma un proyecto FMX.
 
 ## Probado (dic 13 2026, RAD Studio 13.2)
