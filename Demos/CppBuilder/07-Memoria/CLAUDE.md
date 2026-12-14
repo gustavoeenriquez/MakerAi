@@ -17,4 +17,4 @@ Memoria.exe --sesion2  # solo la sesión 2, con lo guardado
 
 ## Probado (dic 13 2026)
 
-Win64x y Win64: 2 memorias guardadas (prensa francesa sin azúcar; frutales, pero el Nariño le pareció ácido) y en la sesión 2 Lucía las usa. **Win32 no probado**: el `sqlite3.dll` de 32 bits de `bin` de RAD Studio es la 3.8.10, sin FTS5 (`no such module: fts5`); hace falta un `sqlite3.dll` actual junto al `.exe`.
+Win64x y Win64: 2 memorias guardadas (prensa francesa sin azúcar; frutales, pero el Nariño le pareció ácido) y en la sesión 2 Lucía las usa. Win32 (dic 13): igual, con un `sqlite3.dll` 3.45.2 de 32 bits junto al `.exe`. El de 32 bits de `bin` de RAD Studio es la 3.8.10, sin FTS5, y con él falla (`no such module: fts5`).
