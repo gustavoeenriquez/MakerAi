@@ -2,16 +2,16 @@
 // Version Information
 const
   MAKERAI_VERSION_MAJOR    = 4;
-  MAKERAI_VERSION_MINOR    = 1;
-  MAKERAI_VERSION_RELEASE  = 2;
+  MAKERAI_VERSION_MINOR    = 2;
+  MAKERAI_VERSION_RELEASE  = 0;
   MAKERAI_VERSION_BUILD    = 0;
 
 // Version String Formats
 const
-  MAKERAI_VERSION_SHORT    = '4.1';
-  MAKERAI_VERSION_FULL     = '4.1.2.0';
-  MAKERAI_VERSION_STRING   = 'MakerAi Suite v4.1.2.0';
-  MAKERAI_VERSION_DISPLAY  = 'MakerAi Suite Library v4.1.2 - compiles again on Delphi 11 (Dec 2026)';
+  MAKERAI_VERSION_SHORT    = '4.2';
+  MAKERAI_VERSION_FULL     = '4.2.0.0';
+  MAKERAI_VERSION_STRING   = 'MakerAi Suite v4.2.0.0';
+  MAKERAI_VERSION_DISPLAY  = 'MakerAi Suite Library v4.2.0 - C++Builder support (Dec 2026)';
 
 // Product Information
 const
@@ -22,7 +22,7 @@ const
 
 // Build Information
 const
-  MAKERAI_BUILD_DATE       = '2026-12-13';
+  MAKERAI_BUILD_DATE       = '2026-12-14';
   MAKERAI_BUILD_TIME       = '12:00:00';
   MAKERAI_BUILD_PLATFORM   = {$IFDEF WIN32}'Win32'{$ENDIF}
                             {$IFDEF WIN64}'Win64'{$ENDIF}
@@ -34,12 +34,12 @@ const
 // Compatibility Information
 const
   MAKERAI_MIN_DELPHI_VERSION = '10.4';  // Minimum Delphi version required (10.4 Sydney)
-  MAKERAI_TESTED_DELPHI      = '13.1';  // Latest tested Delphi version (Delphi 13.1 Florence)
+  MAKERAI_TESTED_DELPHI      = '13.2';  // Latest tested Delphi version (RAD Studio 13.2 Florence)
 
 // API Compatibility
 const
-  MAKERAI_API_LEVEL        = 41;        // Internal API level for compatibility
-  MAKERAI_BREAKING_CHANGE  = False;     // True if this version has breaking changes (v4.1.2: none; the last ones were in v4.1.1: new OpenAI/Claude default models, VQL filters behave as in SQL)
+  MAKERAI_API_LEVEL        = 42;        // Internal API level for compatibility
+  MAKERAI_BREAKING_CHANGE  = True;      // True if this version has breaking changes (v4.2.0: the unit uMakerAi.Utils.System is now uMakerAi.Utils.Process)
   MAKERAI_LEGACY_SUPPORT   = True;      // True = Support for v2.x components
 
 {******************************************************************************}
@@ -224,6 +224,22 @@ const
   - NEW: Demo 072-A2AFederation showcasing the full A2A stack without an LLM
   - NOTE: the legacy HTTP+SSE MCP transport is formally Deprecated by spec
          2026-07-28 (earliest removal July 2027). Prefer HTTP or StdIO
+
+  Version 4.2.0 (2026-12-14)
+  - NEW: C++Builder support (RAD Studio 13.2, Win32/Win64/Win64x) and ten
+         C++ demos in Demos/CppBuilder, nine console programs and one FMX
+         window with TAIChatView; the README there lists what a C++
+         project needs (pragma link of uMakerAi.Chat.Initializations,
+         static MakerAI.lib on Win32)
+  - BREAKING: the unit uMakerAi.Utils.System is now uMakerAi.Utils.Process
+         (same contents). In C++ the old name became a namespace that
+         clashed with the RTL System namespace. Delphi code that uses it
+         must rename it or add a Unit alias
+  - FIX: C++Builder Win32 could not link MakerAI (the Delphi 13 Win32
+         compiler wrote a broken object file for uMakerAi.Chat.
+         Initializations: for-in over literal string arrays)
+  - FIX: AIChat.Control.FMX.hpp did not compile in C++Builder (namespace
+         aliases emitted with HPPEMIT); Delphi code is not affected
 
   Version 4.1.2 (2026-12-13)
   - FIX: the packages did not compile on Delphi 11 (E2056: string literals

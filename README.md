@@ -36,7 +36,15 @@ Whether you need a simple one-provider integration or a multi-agent, multi-provi
 
 ---
 
-## 🚀 What's New in v4.1.2
+## 🚀 What's New in v4.2.0
+
+### C++Builder support
+MakerAI now works from **C++Builder** (RAD Studio 13.2) on Win32, Win64 and Win64x. [`Demos/CppBuilder/`](Demos/CppBuilder/) has ten C++ demos, C++ versions of the Café La Ladera series: chat with streaming, function calling, RAG, MCP server and client, an agent graph, system tools, persistent memory, human approval with checkpoints, guardrails and evals, and an FMX window with `TAIChatView`. Its README lists what a C++ project needs (`#pragma link "uMakerAi.Chat.Initializations"`, `MakerAI.lib` linked statically on Win32) and the pitfalls of calling a Delphi framework from C++. Two fixes made this possible: the Win32 object file of `uMakerAi.Chat.Initializations` was broken, and `AIChat.Control.FMX.hpp` did not compile.
+
+### ⚠️ Behaviour change
+- **The unit `uMakerAi.Utils.System` is now `uMakerAi.Utils.Process`** (same contents). In C++ the old name clashed with the RTL `System` namespace. Delphi code that lists it in a `uses` must change the name, or add `uMakerAi.Utils.System=uMakerAi.Utils.Process` to the project's *Unit aliases*.
+
+## What's New in v4.1.2
 
 A fix release: **the packages compile again on Delphi 11**. Three translated messages were longer than the 255 characters Delphi 11 allows in a string literal. `MakerAI`, `MakerAi.RAG.Drivers` and `MakerAiDsg` build on Delphi 11 (Win32/Win64); `MakerAi.UI` needs Skia, which ships with Delphi only from version 12 (on Delphi 11 install [Skia4Delphi](https://github.com/skia4delphi/skia4delphi)). No behaviour changes.
 
@@ -783,7 +791,7 @@ Small consoles with asserts that reproduce a specific issue against the live API
 
 ## 🔄 Changelog
 
-### Unreleased (dev)
+### v4.2.0 (2026-12-14)
 - New: **ten C++Builder demos** in `Demos/CppBuilder/` (chat with streaming, function calling, RAG, MCP server and client, agent graph, system tools, persistent memory, human approval with checkpoints, guardrails and evals, and an FMX window with `TAIChatView`), C++ versions of Café La Ladera demos, for Win32, Win64 and Win64x. Its README lists what a C++ project needs to use MakerAI. The old header check `Source/Packages/CppTest` is removed
 - Fix: **`AIChat.Control.FMX.hpp` did not compile in C++Builder**: the unit name becomes the namespace `Aichat::Control::Fmx`, so inside it `Fmx::Skia` pointed to the unit itself, and its implicit `using namespace Aichat::Control` made `Fmx` ambiguous in every later header (`AIChat.Input.hpp`...). The unit now emits namespace aliases into its header (`{$HPPEMIT}`) and turns off that `using`. Delphi code is not affected; recompile `MakerAi.UI` to regenerate the header
 - ⚠️ Change: **the unit `uMakerAi.Utils.System` is now `uMakerAi.Utils.Process`** (same contents: `TUtilsSystem`, `TInteractiveProcessInfo`, the process and pipe handles). In C++Builder the old name became the namespace `Umakerai::Utils::System`, which clashes with the RTL `System` namespace, so no C++ project that included the MakerAI headers compiled. Delphi code that lists the unit in its `uses` must change the name (or add `uMakerAi.Utils.System=uMakerAi.Utils.Process` to the project's *Unit aliases*). Demos 012, 041 and 051 are updated

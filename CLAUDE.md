@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MakerAI is an AI orchestration framework for Delphi developers (v4.1.2, dic 13 2026; `MAKERAI_API_LEVEL = 41`). It provides components for integrating multiple LLM providers (OpenAI, Claude, Gemini, Ollama, Groq, DeepSeek, Kimi, GLM/Z.ai, Qwen/Alibaba, MiniMax, Grok, Mistral, Cohere, LM Studio, GenericLLM), RAG systems (vector and graph-based), MCP servers/clients, A2A agent interoperability, autonomous agents, observability, guardrails and native ChatTools into Delphi applications. Supports Delphi 10.4 Sydney through 13 Florence (limited: 10.4 Sydney; full support: 11 Alexandria+).
+MakerAI is an AI orchestration framework for Delphi developers (v4.2.0, dic 14 2026; `MAKERAI_API_LEVEL = 42`). It provides components for integrating multiple LLM providers (OpenAI, Claude, Gemini, Ollama, Groq, DeepSeek, Kimi, GLM/Z.ai, Qwen/Alibaba, MiniMax, Grok, Mistral, Cohere, LM Studio, GenericLLM), RAG systems (vector and graph-based), MCP servers/clients, A2A agent interoperability, autonomous agents, observability, guardrails and native ChatTools into Delphi applications. Supports Delphi 10.4 Sydney through 13 Florence (limited: 10.4 Sydney; full support: 11 Alexandria+).
+
+**v4.2.0 (dic 14 2026):** soporte de **C++Builder** (RAD Studio 13.2, Win32/Win64/Win64x): diez demos en `Demos/CppBuilder` (nueve de consola y uno FMX) y dos fixes que lo permitieron (el `.obj` Win32 de `uMakerAi.Chat.Initializations` y el `.hpp` de `AIChat.Control.FMX`). **Cambio que rompe:** `uMakerAi.Utils.System` pasa a llamarse `uMakerAi.Utils.Process` (en C++ chocaba con el namespace `System`).
 
 **v4.1.2 (dic 13 2026):** solo un fix: los paquetes vuelven a compilar en Delphi 11 (tres literales de más de 255 caracteres en las tablas de textos, E2056). `MakerAi.UI` necesita Skia, que Delphi 11 no trae (Skia4Delphi). Antes de un release, compilar también con D11 y D12, no solo con D13.
 
@@ -274,7 +276,7 @@ uses uJSONHelper;  // JSON helper for older Delphi versions
 
 ### Feature Flags (uMakerAi.Version.inc)
 
-All `MAKERAI_HAS_*` feature flags are `True` by default (OpenAI, Whisper, Embeddings, Tool Calling, RAG Vector/Graph, MCP, Chat Connection, UI Components, Agents). Platform flags: Windows, Linux, Mobile are `True`; **macOS is `False`** (incomplete). `MAKERAI_API_LEVEL = 41`.
+All `MAKERAI_HAS_*` feature flags are `True` by default (OpenAI, Whisper, Embeddings, Tool Calling, RAG Vector/Graph, MCP, Chat Connection, UI Components, Agents). Platform flags: Windows, Linux, Mobile are `True`; **macOS is `False`** (incomplete). `MAKERAI_API_LEVEL = 42`.
 
 ## Thread Safety Notes
 
