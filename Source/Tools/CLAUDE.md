@@ -92,6 +92,14 @@ The `Source/Tools/` directory contains capability components that extend LLM fun
   - Supports dall-e-2, dall-e-3 (both deprecated) and the whole gpt-image family: `gpt-image-1`, `-1-mini`, `-1.5`, `-2`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst`, `chatgpt-image-latest`
   - **gpt-image-2.5** (sep 2026): only family that takes `quality` = `xhigh`/`max` (`iqXHigh`/`iqMax`, degraded to `high` on older models) and that supports real alpha `background=transparent`; `jpeg` is auto-switched to `png` when transparent; `input_fidelity` is not sent (undocumented for 2.5, same as gpt-image-2); `n` capped at 8 like gpt-image-2
   - Streaming with `OnPartialImageReceived`, `OnStreamCompleted` (not on `gpt-image-2`; available again on 2.5)
+  - **gpt-image-2.6** (`imGptImage26Flare` / `imGptImage26Sunburst`, Dec 14 2026, appended at the END of the enum so older ordinals don't move). Verified live: same as 2.5 for `xhigh`/`max`, transparent, `n` (capped 8), 512x512 rejected for still images, `input_fidelity` -> 400, response meta at the root + `generation_id`. `IsGptImage25Model` means "2.5 or later"; `IsGptImage26Model` gates the 2.6-only fields (`AddGpt26Fields`):
+    - `Complexity` -> `complexity` (`low`/`medium`/`high`; omitted = API uses `high`; no extra fee)
+    - GIF: `OutputFormat := ifGif` + `FrameCount` (2-16, API default 9) / `FrameDurationMs` (>= 20, default 200). `size` is PER FRAME: 1024x1024 with 3+ frames fails ("No supported sheet fits ... longest edge <= 3840"); 512x512 and `auto` work. No streaming
+    - SVG: `OutputFormat := ifSvg`; the API REQUIRES `svg.model` (400 "SVG generation requires 'svg.model'"), so `SvgModel` empty sends `DefaultSvgModel` (`gpt-6-luna`); `SvgEffort` -> `svg.reasoning.effort`. `n` forced to 1, no streaming. The SVG XML comes in `b64_json` (decoded into `Image`), NO `generation_id`, and `svg_usage` at the root -> `TAiDalleImage.SvgUsage`. In multipart edits the object goes as `svg[model]` / `svg[reasoning][effort]` (verified)
+    - `ifGif`/`ifSvg` on any other model fall back to png (`EffectiveOutputFormat`)
+    - Mark-guided edits: `Edit(..., aMarkupFile)` sends the multipart file `markup` (transparent PNG, same size as the first image, marks where to change). 2.5/2.6 only, never with a mask (`tools.dalle.edit_markup`). Verified with 2.6-flare (star placed exactly in the marked circle); on 2.5 only per the API reference
+  - `BuildGenerationRequest` / `BuildEditFields` are public (the request without network; suite cases `tools.dalle.gpt-image-26.*`); `Images` exposes every image of the last response
+  - **`gpt-image-1` was shut down by OpenAI on 2026-10-23** but is still the default `Model` (decision pending). `dall-e-2/3` are shut down too (see `Source/Chat/CLAUDE.md`)
 
 - `uMakerAi.OpenAI.Sora.pas` - Video generation (`TAiSoraGenerator`)
   - Async methods: `GenerateFromText`, `GenerateFromImage`, `RemixVideo`

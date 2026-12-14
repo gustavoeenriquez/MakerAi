@@ -51,6 +51,12 @@
 // 16/09/2026 - Familia gpt-image-2.5 (flare/sunburst): calidad xhigh/max,
 //              fondo transparente con alpha real, streaming con parciales.
 //              input_fidelity omitido (no documentado para 2.5).
+// 14/12/2026 - gpt-image-2.6 (flare/sunburst): mismo payload y respuesta que
+//              la 2.5 (verificado en vivo: xhigh/max, transparente, 512x512
+//              rechazado, input_fidelity rechazado, generation_id). Novedades:
+//              Complexity, salida GIF animada (FrameCount/FrameDurationMs) y
+//              SVG (SvgModel/SvgEffort), y edicion guiada por marcas (markup
+//              en Edit). BuildGenerationRequest/BuildEditFields publicos.
 
 unit uMakerAi.OpenAi.Dalle;
 
@@ -100,6 +106,7 @@ type
     FSize: string;
     FGenerationId: string;
     FUsage: TJSONObject;
+    FSvgUsage: TJSONObject;
     function GetImage: TMemoryStream;
   protected
     function Base64ToStream(const ABase64: string): TMemoryStream;
@@ -123,6 +130,9 @@ type
     // gpt-image-2.5: identificador de la imagen, util para edicion multi-turno
     property GenerationId: string read FGenerationId;
     property Usage: TJSONObject read FUsage;
+    // gpt-image-2.6 con salida SVG: tokens del modelo que escribe el SVG
+    // (input/output/reasoning y 'model'), aparte de Usage. nil en el resto.
+    property SvgUsage: TJSONObject read FSvgUsage;
   end;
 
   TAiDalleImages = array of TAiDalleImage;
@@ -146,14 +156,23 @@ type
     imGptImage25Flare,    // gpt-image-2.5-flare    (rapido, calidad alta)
     imGptImage25Sunburst, // gpt-image-2.5-sunburst (premium, edicion fina)
     imChatGptImageLatest, // chatgpt-image-latest (alias al modelo m?s reciente)
-    imSDXL                // SDXL (endpoint personalizado)
+    imSDXL,               // SDXL (endpoint personalizado)
+    // Al final para no mover el ordinal de los anteriores.
+    imGptImage26Flare,    // gpt-image-2.6-flare    (oct 2026; como 2.5 + GIF/SVG/complexity/markup)
+    imGptImage26Sunburst  // gpt-image-2.6-sunburst (oct 2026; premium, edicion fina)
   );
 
-  // iqXHigh / iqMax: solo la familia gpt-image-2.5 (flare/sunburst). En el
+  // iqXHigh / iqMax: solo la familia gpt-image-2.5/2.6 (flare/sunburst). En el
   // resto de modelos se degradan a 'high' para no provocar un 400.
   TAiImageQuality    = (iqAuto, iqStandard, iqHD, iqHigh, iqMedium, iqLow, iqXHigh, iqMax);
   TAiImageBackground = (ibAuto, ibTransparent, ibOpaque);
-  TAiImageOutputFormat = (ifPng, ifJpeg, ifWebp);
+  // ifGif (animado) e ifSvg: solo gpt-image-2.6; en el resto se envia png.
+  // GIF: 'size' es el de CADA cuadro (con 1024x1024 y 3+ cuadros la API no
+  // encuentra hoja que quepa: usar is512x512 o isAuto). SVG: n=1, sin streaming.
+  TAiImageOutputFormat = (ifPng, ifJpeg, ifWebp, ifGif, ifSvg);
+  // gpt-image-2.6: cuanto detalle compone el modelo (distinto de Quality, que
+  // es la calidad de render). icDefault = no enviar (la API usa 'high').
+  TAiImageComplexity = (icDefault, icLow, icMedium, icHigh);
   TAiImageStyle      = (isVivid, isNatural);
   TAiImageResponseFormat = (irfUrl, irfBase64Json);
 
@@ -219,6 +238,12 @@ type
     FModeration: TAiImageModeration;
     FPartialImages: Integer;        // 0-3 im?genes parciales en streaming
     FInputFidelity: TAiInputFidelity;
+    // gpt-image-2.6 (dic 2026)
+    FComplexity: TAiImageComplexity;
+    FFrameCount: Integer;           // GIF: 0 = no enviar (API: 9); 2-16
+    FFrameDurationMs: Integer;      // GIF: 0 = no enviar (API: 200); >= 20
+    FSvgModel: string;              // SVG: modelo que escribe el SVG ('' = DefaultSvgModel)
+    FSvgEffort: string;             // SVG: reasoning.effort ('' = no enviar)
 
     function GetApiKey: string;
     procedure SetApiKey(const Value: string);
@@ -238,6 +263,8 @@ type
     procedure SetModeration(const Value: TAiImageModeration);
     procedure SetPartialImages(const Value: Integer);
     procedure SetInputFidelity(const Value: TAiInputFidelity);
+    procedure SetFrameCount(const Value: Integer);
+    procedure SetFrameDurationMs(const Value: Integer);
   protected
     procedure ClearImages;
     procedure ParseResponse(JObj: TJSONObject);
@@ -246,21 +273,47 @@ type
     function SizeToString(ASize: TAiImageSize): string;
     // Helpers de modelo
     function IsGptImageModel: Boolean;
+    // Familia 2.5 o posterior (2.5 y 2.6): xhigh/max, transparente, sin
+    // input_fidelity, n hasta 8, markup en edits
     function IsGptImage25Model: Boolean;
+    // Solo 2.6: complexity, GIF y SVG
+    function IsGptImage26Model: Boolean;
     function SupportsStreaming: Boolean;
+    // Streaming efectivo: el modelo lo soporta y el formato no es GIF ni SVG
+    function UseStreaming: Boolean;
     // 'quality' resuelto segun el modelo ('' = no enviar el parametro)
     function QualityToString: string;
-    // Formato real: jpeg no tiene canal alpha, con fondo transparente -> png
+    // Formato real: jpeg no tiene canal alpha, con fondo transparente -> png;
+    // gif/svg en un modelo que no es 2.6 -> png
     function EffectiveOutputFormat: TAiImageOutputFormat;
     function ModelToString: string;
+    // Campos comunes a generacion y edicion de la 2.6 (complexity, gif, svg)
+    procedure AddGpt26Fields(AJson: TJSONObject);
   public
+    const DefaultSvgModel = 'gpt-6-luna';
+
     constructor Create(aOwner: TComponent); override;
     destructor Destroy; override;
 
+    // Cuerpo JSON de /images/generations (lo libera el llamador). Generate lo
+    // usa tal cual; publico para inspeccionar o probar el payload sin red.
+    function BuildGenerationRequest(const aPrompt, aNegativePrompt: string; ASize: TAiImageSize;
+      N: Integer = 1; aImage: TMemoryStream = nil): TJSONObject;
+    // Campos de texto del multipart de /images/edits (sin los archivos).
+    function BuildEditFields(const aPrompt: string; ASize: TAiImageSize;
+      N: Integer = 1): TArray<TPair<string, string>>;
+
     function Generate(const aPrompt, aNegativePrompt: string; ASize: TAiImageSize; N: Integer = 1; aImage: TMemoryStream = Nil): TAiDalleImage;
-    function Edit(aMediaFiles: TAiMediaFiles; aMaskFile: TAiMediaFile; const aPrompt: string; ASize: TAiImageSize; N: Integer = 1): TAiDalleImage;
+    // aMarkupFile (familia 2.5/2.6): PNG transparente del tamano de la primera
+    // imagen con marcas (circulos, flechas...) que indican donde editar. No se
+    // combina con aMaskFile.
+    function Edit(aMediaFiles: TAiMediaFiles; aMaskFile: TAiMediaFile; const aPrompt: string; ASize: TAiImageSize; N: Integer = 1;
+      aMarkupFile: TAiMediaFile = nil): TAiDalleImage;
     function Variation(aImageFile: TAiMediaFile; ASize: TAiImageSize; N: Integer = 1): TAiDalleImage;
     function Upscale(aImage: TAiMediaFile; AScale: Integer = 2; AFaceEnhance: Boolean = False): TAiMediaFile;
+    // Todas las imagenes de la ultima respuesta (Generate/Edit devuelven la
+    // primera). Son del componente: se liberan en la siguiente llamada.
+    property Images: TAiDalleImages read FImages;
 
   published
     property Url: string read FUrl write FUrl;
@@ -285,6 +338,12 @@ type
     property PartialImages: Integer read FPartialImages write SetPartialImages default 1;
     property InputFidelity: TAiInputFidelity read FInputFidelity write SetInputFidelity default TAiInputFidelity.ifdDefault;
     property NegativePrompt: TStrings read FNegativePrompt write SetNegativePrompt;
+    // gpt-image-2.6 (en otros modelos no se envian)
+    property Complexity: TAiImageComplexity read FComplexity write FComplexity default TAiImageComplexity.icDefault;
+    property FrameCount: Integer read FFrameCount write SetFrameCount default 0;
+    property FrameDurationMs: Integer read FFrameDurationMs write SetFrameDurationMs default 0;
+    property SvgModel: string read FSvgModel write FSvgModel;
+    property SvgEffort: string read FSvgEffort write FSvgEffort;
 
     // SDXL properties
     property Steps: Integer read FSteps write FSteps default 30;
@@ -390,6 +449,7 @@ destructor TAiDalleImage.Destroy;
 begin
   FImageStream.Free;
   FUsage.Free;
+  FSvgUsage.Free;
   inherited;
 end;
 
@@ -456,6 +516,9 @@ begin
     FQuality := LValue;
   if (FUsage = nil) and JObj.TryGetValue<TJSONObject>('usage', LUsage) then
     FUsage := TJSONObject(LUsage.Clone);
+  // gpt-image-2.6 con output_format=svg: consumo del modelo que escribe el SVG
+  if (FSvgUsage = nil) and JObj.TryGetValue<TJSONObject>('svg_usage', LUsage) then
+    FSvgUsage := TJSONObject(LUsage.Clone);
 end;
 
 procedure TAiDalleImage.ParseStreamEvent(JObj: TJSONObject);
@@ -508,6 +571,10 @@ begin
   FModeration := imodAuto;
   FPartialImages := 1;
   FInputFidelity := ifdDefault;
+
+  FComplexity := icDefault;
+  FFrameCount := 0;
+  FFrameDurationMs := 0;
 end;
 
 destructor TAiDalle.Destroy;
@@ -535,23 +602,39 @@ function TAiDalle.IsGptImageModel: Boolean;
 begin
   Result := FModel in [imGptImage1, imGptImage1Mini, imGptImage15,
                        imGptImage2, imGptImage25Flare, imGptImage25Sunburst,
+                       imGptImage26Flare, imGptImage26Sunburst,
                        imChatGptImageLatest];
 end;
 
-// Familia gpt-image-2.5 (sep 2026): calidad xhigh/max, fondo transparente
-// con alpha real (png/webp) y streaming con imagenes parciales.
+// Familia gpt-image-2.5 (sep 2026) y 2.6 (oct 2026): calidad xhigh/max, fondo
+// transparente con alpha real (png/webp) y streaming con imagenes parciales.
+// La 2.6 se comporta igual en todo eso (verificado en vivo dic 14/2026).
 function TAiDalle.IsGptImage25Model: Boolean;
 begin
-  Result := FModel in [imGptImage25Flare, imGptImage25Sunburst];
+  Result := FModel in [imGptImage25Flare, imGptImage25Sunburst,
+                       imGptImage26Flare, imGptImage26Sunburst];
+end;
+
+function TAiDalle.IsGptImage26Model: Boolean;
+begin
+  Result := FModel in [imGptImage26Flare, imGptImage26Sunburst];
 end;
 
 // gpt-image-2 NO soporta streaming segun la documentacion oficial.
-// gpt-image-2.5 (flare/sunburst) si lo soporta.
+// gpt-image-2.5 / 2.6 (flare/sunburst) si lo soportan.
 function TAiDalle.SupportsStreaming: Boolean;
 begin
   Result := FModel in [imGptImage1, imGptImage1Mini, imGptImage15,
                        imGptImage25Flare, imGptImage25Sunburst,
+                       imGptImage26Flare, imGptImage26Sunburst,
                        imChatGptImageLatest];
+end;
+
+// GIF y SVG no admiten streaming ni imagenes parciales.
+function TAiDalle.UseStreaming: Boolean;
+begin
+  Result := FStream and SupportsStreaming and
+    not (EffectiveOutputFormat in [ifGif, ifSvg]);
 end;
 
 function TAiDalle.ModelToString: string;
@@ -573,6 +656,8 @@ begin
     imGptImage2:          Result := 'gpt-image-2';
     imGptImage25Flare:    Result := 'gpt-image-2.5-flare';
     imGptImage25Sunburst: Result := 'gpt-image-2.5-sunburst';
+    imGptImage26Flare:    Result := 'gpt-image-2.6-flare';
+    imGptImage26Sunburst: Result := 'gpt-image-2.6-sunburst';
     imChatGptImageLatest: Result := 'chatgpt-image-latest';
     imSDXL:               Result := 'sdxl';
   else
@@ -581,7 +666,7 @@ begin
 end;
 
 // Mapea TAiImageQuality al valor que acepta cada familia de modelos.
-// Solo gpt-image-2.5 conoce 'xhigh' y 'max'; en el resto se bajan a 'high'.
+// Solo gpt-image-2.5/2.6 conocen 'xhigh' y 'max'; en el resto se bajan a 'high'.
 function TAiDalle.QualityToString: string;
 begin
   case FQuality of
@@ -601,34 +686,60 @@ function TAiDalle.EffectiveOutputFormat: TAiImageOutputFormat;
 begin
   if (FBackground = ibTransparent) and (FOutputFormat = ifJpeg) then
     Result := ifPng
+  else if (FOutputFormat in [ifGif, ifSvg]) and not IsGptImage26Model then
+    Result := ifPng
   else
     Result := FOutputFormat;
+end;
+
+// complexity, GIF (frame_count/frame_duration_ms) y SVG (objeto 'svg').
+// Verificado en vivo dic 14/2026: sin svg.model la API responde 400
+// "SVG generation requires 'svg.model'".
+procedure TAiDalle.AddGpt26Fields(AJson: TJSONObject);
+var
+  LSvg, LReasoning: TJSONObject;
+begin
+  if not IsGptImage26Model then
+    Exit;
+
+  case FComplexity of
+    icLow:    AJson.AddPair('complexity', 'low');
+    icMedium: AJson.AddPair('complexity', 'medium');
+    icHigh:   AJson.AddPair('complexity', 'high');
+  end;
+
+  case EffectiveOutputFormat of
+    ifGif:
+    begin
+      if FFrameCount > 0 then
+        AJson.AddPair('frame_count', TJSONNumber.Create(FFrameCount));
+      if FFrameDurationMs > 0 then
+        AJson.AddPair('frame_duration_ms', TJSONNumber.Create(FFrameDurationMs));
+    end;
+    ifSvg:
+    begin
+      LSvg := TJSONObject.Create;
+      AJson.AddPair('svg', LSvg);
+      LSvg.AddPair('model', IfThen(FSvgModel <> '', FSvgModel, DefaultSvgModel));
+      if FSvgEffort <> '' then
+      begin
+        LReasoning := TJSONObject.Create;
+        LSvg.AddPair('reasoning', LReasoning);
+        LReasoning.AddPair('effort', FSvgEffort);
+      end;
+    end;
+  end;
 end;
 
 // ---------------------------------------------------------------------------
 //  Generate
 // ---------------------------------------------------------------------------
 
-function TAiDalle.Generate(const aPrompt, aNegativePrompt: string; ASize: TAiImageSize;
-  N: Integer; aImage: TMemoryStream): TAiDalleImage;
+function TAiDalle.BuildGenerationRequest(const aPrompt, aNegativePrompt: string;
+  ASize: TAiImageSize; N: Integer; aImage: TMemoryStream): TJSONObject;
 var
-  Client: TNetHTTPClient;
   JObj: TJSONObject;
-  Res: IHTTPResponse;
-  ContentStream: TStringStream;
-  ResponseStream: TMemoryStream;
-  AbortFlag: Boolean;
-  StreamReader: TStreamReader;
 begin
-  Result := nil;
-  ClearImages;
-  FPrompt := aPrompt;
-
-  Client := TNetHTTPClient.Create(nil);
-  Client.ResponseTimeout  := 300000; // 5 min — image gen can be slow
-  Client.ConnectionTimeout := 30000;
-  ContentStream := TStringStream.Create('', TEncoding.UTF8);
-  FActiveResponseStream := nil;
   JObj := TJSONObject.Create;
   try
     // Prompt y user (comunes a todos los modelos)
@@ -657,14 +768,18 @@ begin
         // enviarlo produce 400 "Unknown parameter: 'style'". Ya no se env?a.
       end;
 
-      // ── Familia GPT Image (gpt-image-1/mini/1.5/2/2.5/chatgpt-image-latest) ─
+      // ── Familia GPT Image (gpt-image-1/mini/1.5/2/2.5/2.6/chatgpt-image-latest) ─
       imGptImage1, imGptImage1Mini, imGptImage15, imGptImage2,
-      imGptImage25Flare, imGptImage25Sunburst, imChatGptImageLatest:
+      imGptImage25Flare, imGptImage25Sunburst,
+      imGptImage26Flare, imGptImage26Sunburst, imChatGptImageLatest:
       begin
         JObj.AddPair('model', ModelToString);
         // gpt-image-2 soporta n=1..8; resto de la familia hasta 10.
-        // gpt-image-2.5 se trata como 2 (el limite real no esta documentado).
-        if FModel in [imGptImage2, imGptImage25Flare, imGptImage25Sunburst] then
+        // gpt-image-2.5/2.6 se tratan como 2 (el limite real no esta documentado).
+        // SVG exige n=1.
+        if EffectiveOutputFormat = ifSvg then
+          JObj.AddPair('n', TJSONNumber.Create(1))
+        else if (FModel = imGptImage2) or IsGptImage25Model then
           JObj.AddPair('n', TJSONNumber.Create(Min(8, Max(1, N))))
         else
           JObj.AddPair('n', TJSONNumber.Create(Min(10, Max(1, N))));
@@ -687,8 +802,11 @@ begin
         case EffectiveOutputFormat of
           ifJpeg: JObj.AddPair('output_format', 'jpeg');
           ifWebp: JObj.AddPair('output_format', 'webp');
+          ifGif:  JObj.AddPair('output_format', 'gif');
+          ifSvg:  JObj.AddPair('output_format', 'svg');
           // ifPng: default, no enviar
         end;
+        AddGpt26Fields(JObj);
 
         // Compresi?n solo para jpeg/webp y cuando se especifica
         if (FOutputCompression > 0) and (EffectiveOutputFormat in [ifJpeg, ifWebp]) then
@@ -699,8 +817,9 @@ begin
         if FModeration = imodLow then
           JObj.AddPair('moderation', 'low');
 
-        // Streaming solo en modelos que lo soportan (NO gpt-image-2)
-        if FStream and SupportsStreaming then
+        // Streaming solo en modelos que lo soportan (NO gpt-image-2) y no
+        // con GIF/SVG
+        if UseStreaming then
         begin
           JObj.AddPair('stream', TJSONBool.Create(True));
           if FPartialImages > 0 then
@@ -750,7 +869,35 @@ begin
     // 'response_format' fue retirado de la API de OpenAI (2026) tambi?n para
     // dall-e-2/3: enviarlo produce 400 "Unknown parameter". La API decide el
     // formato y TAiDalleImage.ParseData soporta ambos (b64_json y url).
+    Result := JObj;
+  except
+    JObj.Free;
+    raise;
+  end;
+end;
 
+function TAiDalle.Generate(const aPrompt, aNegativePrompt: string; ASize: TAiImageSize;
+  N: Integer; aImage: TMemoryStream): TAiDalleImage;
+var
+  Client: TNetHTTPClient;
+  JObj: TJSONObject;
+  Res: IHTTPResponse;
+  ContentStream: TStringStream;
+  ResponseStream: TMemoryStream;
+  AbortFlag: Boolean;
+  StreamReader: TStreamReader;
+begin
+  Result := nil;
+  ClearImages;
+  FPrompt := aPrompt;
+
+  Client := TNetHTTPClient.Create(nil);
+  Client.ResponseTimeout  := 300000; // 5 min — image gen can be slow
+  Client.ConnectionTimeout := 30000;
+  ContentStream := TStringStream.Create('', TEncoding.UTF8);
+  FActiveResponseStream := nil;
+  JObj := BuildGenerationRequest(aPrompt, aNegativePrompt, ASize, N, aImage);
+  try
     ContentStream.WriteString(JObj.ToJSON);
     ContentStream.Position := 0;
     FreeAndNil(JObj); // request JObj ya serializado, liberamos
@@ -759,7 +906,7 @@ begin
     Client.ContentType := 'application/json';
 
     // ── Ruta streaming ──────────────────────────────────────────────────────
-    if FStream and SupportsStreaming then
+    if UseStreaming then
     begin
       Client.Accept := 'text/event-stream';
       FStreamBuffer.Clear;
@@ -847,14 +994,117 @@ end;
 //  Edit
 // ---------------------------------------------------------------------------
 
+function TAiDalle.BuildEditFields(const aPrompt: string; ASize: TAiImageSize;
+  N: Integer): TArray<TPair<string, string>>;
+var
+  LFields: TList<TPair<string, string>>;
+  LJson: TJSONObject;
+  LPair: TJSONPair;
+
+  procedure AddField(const AName, AValue: string);
+  begin
+    LFields.Add(TPair<string, string>.Create(AName, AValue));
+  end;
+
+begin
+  LFields := TList<TPair<string, string>>.Create;
+  try
+    AddField('prompt', aPrompt);
+    AddField('user', FUser);
+    // SVG exige n=1
+    if EffectiveOutputFormat = ifSvg then
+      AddField('n', '1')
+    else
+      AddField('n', N.ToString);
+
+    // Modelo y tama?o
+    case FModel of
+      imDallE2:
+      begin
+        AddField('model', 'dall-e-2');
+        case ASize of
+          is256x256: AddField('size', '256x256');
+          is512x512: AddField('size', '512x512');
+        else         AddField('size', '1024x1024');
+        end;
+      end;
+    else
+      // Todos los modelos GPT Image
+      AddField('model', ModelToString);
+      AddField('size', SizeToString(ASize));
+
+      if QualityToString <> '' then
+        AddField('quality', QualityToString);
+
+      case FBackground of
+        ibTransparent:
+          // gpt-image-2 no soporta fondo transparente; gpt-image-2.5/2.6 si
+          if FModel <> imGptImage2 then
+            AddField('background', 'transparent');
+        ibOpaque: AddField('background', 'opaque');
+      end;
+
+      case EffectiveOutputFormat of
+        ifJpeg: AddField('output_format', 'jpeg');
+        ifWebp: AddField('output_format', 'webp');
+        ifGif:  AddField('output_format', 'gif');
+        ifSvg:  AddField('output_format', 'svg');
+      end;
+
+      // complexity / frame_count / frame_duration_ms como campos simples. El
+      // objeto 'svg' viaja en notacion de corchetes (svg[model],
+      // svg[reasoning][effort]), la forma estandar de un objeto en multipart.
+      LJson := TJSONObject.Create;
+      try
+        AddGpt26Fields(LJson);
+        for LPair in LJson do
+          if LPair.JsonValue is TJSONObject then
+          begin
+            AddField('svg[model]', TJSONObject(LPair.JsonValue).GetValue<string>('model'));
+            if TJSONObject(LPair.JsonValue).GetValue('reasoning') <> nil then
+              AddField('svg[reasoning][effort]',
+                TJSONObject(LPair.JsonValue).GetValue<string>('reasoning.effort'));
+          end
+          else
+            AddField(LPair.JsonString.Value, LPair.JsonValue.Value);
+      finally
+        LJson.Free;
+      end;
+
+      // gpt-image-2: siempre alta fidelidad autom?ticamente — omitir el par?metro.
+      // 2.5 y 2.6 lo rechazan con 400 ("does not support the 'input_fidelity'
+      // parameter", 2.6 verificado dic 14/2026).
+      // Resto de modelos: controla cu?nto preservar de la imagen original
+      if not ((FModel = imGptImage2) or IsGptImage25Model) then
+        case FInputFidelity of
+          ifdHigh: AddField('input_fidelity', 'high');
+          ifdLow:  AddField('input_fidelity', 'low');
+        end;
+
+      if (FOutputCompression > 0) and (EffectiveOutputFormat in [ifJpeg, ifWebp]) then
+        AddField('output_compression',
+          IntToStr(Max(0, Min(100, FOutputCompression))));
+
+      if FModeration = imodLow then
+        AddField('moderation', 'low');
+    end;
+
+    Result := LFields.ToArray;
+  finally
+    LFields.Free;
+  end;
+end;
+
 function TAiDalle.Edit(aMediaFiles: TAiMediaFiles; aMaskFile: TAiMediaFile;
-  const aPrompt: string; ASize: TAiImageSize; N: Integer): TAiDalleImage;
+  const aPrompt: string; ASize: TAiImageSize; N: Integer;
+  aMarkupFile: TAiMediaFile): TAiDalleImage;
 var
   Body: TMultipartFormData;
   Client: TNetHTTPClient;
   Res: IHTTPResponse;
   JObj: TJSONObject;
   MediaFile: TAiMediaFile;
+  LField: TPair<string, string>;
 begin
   Result := nil;
   ClearImages;
@@ -864,11 +1114,16 @@ begin
 
   if not (FModel in [imDallE2, imGptImage1, imGptImage1Mini, imGptImage15,
                      imGptImage2, imGptImage25Flare, imGptImage25Sunburst,
+                     imGptImage26Flare, imGptImage26Sunburst,
                      imChatGptImageLatest]) then
     raise Exception.Create(AiStr('tools.dalle.edit_models'));
 
   if (FModel = imDallE2) and (aMediaFiles.Count > 1) then
     raise Exception.Create(AiStr('tools.dalle.edit_one_image'));
+
+  // markup: solo familia 2.5/2.6 y nunca junto con una mascara
+  if Assigned(aMarkupFile) and (Assigned(aMaskFile) or not IsGptImage25Model) then
+    raise Exception.Create(AiStr('tools.dalle.edit_markup'));
 
   Client := TNetHTTPClient.Create(nil);
   Client.ResponseTimeout  := 300000; // 5 min — image edit can be slow
@@ -903,57 +1158,20 @@ begin
 {$ENDIF}
     end;
 
-    Body.AddField('prompt', aPrompt);
-    Body.AddField('user', FUser);
-    Body.AddField('n', N.ToString);
-
-    // Modelo y tama?o
-    case FModel of
-      imDallE2:
-      begin
-        Body.AddField('model', 'dall-e-2');
-        case ASize of
-          is256x256: Body.AddField('size', '256x256');
-          is512x512: Body.AddField('size', '512x512');
-        else         Body.AddField('size', '1024x1024');
-        end;
-      end;
-    else
-      // Todos los modelos GPT Image
-      Body.AddField('model', ModelToString);
-      Body.AddField('size', SizeToString(ASize));
-
-      if QualityToString <> '' then
-        Body.AddField('quality', QualityToString);
-
-      case FBackground of
-        ibTransparent:
-          // gpt-image-2 no soporta fondo transparente; gpt-image-2.5 si
-          if FModel <> imGptImage2 then
-            Body.AddField('background', 'transparent');
-        ibOpaque: Body.AddField('background', 'opaque');
-      end;
-
-      case EffectiveOutputFormat of
-        ifJpeg: Body.AddField('output_format', 'jpeg');
-        ifWebp: Body.AddField('output_format', 'webp');
-      end;
-
-      // gpt-image-2: siempre alta fidelidad autom?ticamente — omitir el par?metro
-      // Resto de modelos: controla cu?nto preservar de la imagen original
-      if not (FModel in [imGptImage2, imGptImage25Flare, imGptImage25Sunburst]) then
-        case FInputFidelity of
-          ifdHigh: Body.AddField('input_fidelity', 'high');
-          ifdLow:  Body.AddField('input_fidelity', 'low');
-        end;
-
-      if (FOutputCompression > 0) and (EffectiveOutputFormat in [ifJpeg, ifWebp]) then
-        Body.AddField('output_compression',
-          IntToStr(Max(0, Min(100, FOutputCompression))));
-
-      if FModeration = imodLow then
-        Body.AddField('moderation', 'low');
+    // Marcas opcionales (2.5/2.6): PNG transparente sobre la primera imagen.
+    // Como archivo multipart 'markup' (verificado en vivo con 2.6-flare).
+    if Assigned(aMarkupFile) then
+    begin
+      aMarkupFile.Content.Position := 0;
+{$IF CompilerVersion < 36}
+      Body.AddStream('markup', aMarkupFile.Content, aMarkupFile.Filename);
+{$ELSE}
+      Body.AddStream('markup', aMarkupFile.Content, False, aMarkupFile.Filename);
+{$ENDIF}
     end;
+
+    for LField in BuildEditFields(aPrompt, ASize, N) do
+      Body.AddField(LField.Key, LField.Value);
 
     Client.CustomHeaders['Authorization'] := 'Bearer ' + ApiKey;
     Res := Client.Post(FUrl + 'images/edits', Body);
@@ -1173,6 +1391,24 @@ end;
 procedure TAiDalle.SetOutputFormat(const Value: TAiImageOutputFormat);
 begin
   FOutputFormat := Value;
+end;
+
+// 0 = no enviar; si no, el rango que acepta la API (2-16)
+procedure TAiDalle.SetFrameCount(const Value: Integer);
+begin
+  if Value <= 0 then
+    FFrameCount := 0
+  else
+    FFrameCount := Max(2, Min(16, Value));
+end;
+
+// 0 = no enviar; minimo 20 ms
+procedure TAiDalle.SetFrameDurationMs(const Value: Integer);
+begin
+  if Value <= 0 then
+    FFrameDurationMs := 0
+  else
+    FFrameDurationMs := Max(20, Value);
 end;
 
 procedure TAiDalle.SetPartialImages(const Value: Integer);
@@ -1418,9 +1654,12 @@ begin
 
   if Assigned(LDalleImage) then
   begin
-    case FDalle.OutputFormat of
+    // El formato que realmente se pidio (gif/svg caen a png fuera de la 2.6)
+    case FDalle.EffectiveOutputFormat of
       ifJpeg: LExt := '.jpg';
       ifWebp: LExt := '.webp';
+      ifGif:  LExt := '.gif';
+      ifSvg:  LExt := '.svg';
     else
       LExt := '.png';
     end;

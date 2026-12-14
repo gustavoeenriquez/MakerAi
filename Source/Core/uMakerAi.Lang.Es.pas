@@ -312,6 +312,7 @@ const
     'rag.vql.unknown_fusion',             'Modo de fusión desconocido: %s',
     'rag.vql.using_mode',                 'Modo USING inválido en %d',
     'tools.cu.scrot_failed',              'scrot no pudo capturar la pantalla (revisa DISPLAY y que scrot esté instalado)',
+    'tools.dalle.edit_markup',            'Las marcas (markup) necesitan gpt-image-2.5 o 2.6 y no se combinan con una máscara.',
     'tools.dalle.edit_models',            'El endpoint de edición admite dall-e-2 y todos los modelos gpt-image-*.',
     'tools.dalle.edit_needs_media',       'Para editar hace falta al menos un archivo.',
     'tools.dalle.edit_one_image',         'DALL-E 2 solo admite una imagen para editar.',

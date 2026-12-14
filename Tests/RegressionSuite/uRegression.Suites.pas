@@ -55,6 +55,8 @@ type
     function RunJevScenario(const AScenario: string): string;
     // TAiOpenAiAudio sin red: formato efectivo, avisos y deprecaciones
     function RunAudioScenario(const AScenario: string): string;
+    // TAiDalle sin red: payload de generacion/edicion por modelo y parseo
+    function RunDalleScenario(const AScenario: string): string;
     // TAiOpenAiLiveChat (GPT-Live) sin red: session.start, eventos, funciones
     // y delegacion a la aplicacion
     function RunLiveScenario(const AScenario: string): string;
@@ -85,6 +87,7 @@ uses
   uMakerAi.Jev.SmartDispatch, uMakerAi.Jev.Guardrails, uMakerAi.Chat.Tools, uMakerAi.Chat.Sanitizer,
   uMakerAi.Jev.Evals, uMakerAi.Jev.RAG, uMakerAi.Jev.PromptGuard, uMakerAi.Jev.Batch, uMakerAi.Telemetry,
   uMakerAi.OpenAI.Audio, uMakerAi.OpenAI.Audio.Tool, uMakerAi.Realtime.OpenAI.Live,
+  uMakerAi.OpenAi.Dalle,
   uMakerAi.Jev.ModelRouter,
   UMakerAi.Chat, uMakerAi.Chat.OpenAi, uMakerAi.Chat.GenericLLM, uMakerAi.Chat.Groq, uMakerAi.Chat.Qwen, uMakerAi.Qwen.Rerank, uMakerAi.Qwen.Voices,
   uMakerAi.Realtime, uMakerAi.Realtime.Qwen, uMakerAi.Realtime.AiConnection, uMakerAi.Realtime.QwenTTS, uMakerAi.Realtime.Grok,
@@ -1011,6 +1014,23 @@ begin
     .Input('audio:translate')
     .ExpectEquals('url=translations|model=whisper-1|text=hello|deprecado=True');
 
+  // --- TAiDalle (request, sin red) ---
+  // gpt-image-2.6 (dic 14/2026, verificado en vivo): mismo payload que la 2.5
+  // (xhigh, transparente, n<=8, sin input_fidelity) mas complexity, GIF y SVG
+  // (svg.model obligatorio, n=1, sin streaming). En la 2.5 complexity no viaja
+  // y gif/svg caen a png. Los ordinales viejos del enum no se mueven.
+  FRunner.AddCase('tools.dalle.gpt-image-26.request')
+    .Input('dalle:request-26')
+    .ExpectEquals('ord=9,10,11|f26=gpt-image-2.6-flare,q=xhigh,bg=transparent,n=8,cx=low,stream=true|' +
+      's26=gpt-image-2.6-sunburst|f25=cx=-,fmt=-,q=max|gif=gif,frames=4,dur=150,stream=-|' +
+      'svg=svg,n=1,model=gpt-6-luna,effort=low,stream=-|' +
+      'edit=model=gpt-image-2.6-flare,fid=-,cx=medium,svg[model]=gpt-6-luna,n=1|edit-old=fid=high');
+  // Respuesta SVG de la 2.6: el SVG llega en b64_json, svg_usage en la raiz
+  // y sin generation_id; la PNG trae generation_id y la meta en la raiz.
+  FRunner.AddCase('tools.dalle.gpt-image-26.response')
+    .Input('dalle:response-26')
+    .ExpectEquals('svg=<svg|fmt=svg|svgmodel=gpt-6-luna|gen=|png=2|gen1=g1|q=low|usage=1663');
+
   // --- Claude (request, sin red) ---
   // Generacion sep 2026 (opus-5-5, sonnet-5-5, fable-5-1): forzar una tool
   // da 400, el driver manda auto; sonnet-5 si acepta 'any', pero solo en la
@@ -1483,6 +1503,8 @@ begin
     Result := RunJevScenario(AScenario)
   else if AScenario.StartsWith('audio:') then
     Result := RunAudioScenario(AScenario)
+  else if AScenario.StartsWith('dalle:') then
+    Result := RunDalleScenario(AScenario)
   else if AScenario.StartsWith('live:') then
     Result := RunLiveScenario(AScenario)
   else if AScenario.StartsWith('locale:') then
@@ -9175,6 +9197,161 @@ end;
 // -----------------------------------------------------------------------------
 // Localizacion (TAiLocale)
 // -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// TAiDalle (gpt-image) sin red
+// -----------------------------------------------------------------------------
+
+type
+  // Acceso a ParseResponse (protegido) para probar el parseo sin red
+  TDalleAccess = class(TAiDalle);
+
+function TRegressionSuite.RunDalleScenario(const AScenario: string): string;
+
+  function Str(J: TJSONObject; const APath: string): string;
+  begin
+    if not J.TryGetValue<string>(APath, Result) then
+      Result := '-';
+  end;
+
+  function Field(const AFields: TArray<TPair<string, string>>; const AName: string): string;
+  var
+    P: TPair<string, string>;
+  begin
+    Result := '-';
+    for P in AFields do
+      if P.Key = AName then
+        Exit(P.Value);
+  end;
+
+var
+  D: TDalleAccess;
+  J: TJSONObject;
+  F: TArray<TPair<string, string>>;
+begin
+  Result := '';
+  D := TDalleAccess.Create(nil);
+  try
+    if AScenario = 'dalle:request-26' then
+    begin
+      Result := 'ord=' + IntToStr(Ord(imSDXL)) + ',' + IntToStr(Ord(imGptImage26Flare)) + ',' +
+        IntToStr(Ord(imGptImage26Sunburst));
+
+      // 2.6-flare como la 2.5: xhigh, transparente, n hasta 8, streaming; + complexity
+      D.Model := imGptImage26Flare;
+      D.Quality := iqXHigh;
+      D.Background := ibTransparent;
+      D.Complexity := icLow;
+      D.Stream := True;
+      J := D.BuildGenerationRequest('x', '', is1024x1024, 20);
+      try
+        Result := Result + '|f26=' + Str(J, 'model') + ',q=' + Str(J, 'quality') +
+          ',bg=' + Str(J, 'background') + ',n=' + Str(J, 'n') + ',cx=' + Str(J, 'complexity') +
+          ',stream=' + Str(J, 'stream');
+      finally
+        J.Free;
+      end;
+
+      D.Model := imGptImage26Sunburst;
+      J := D.BuildGenerationRequest('x', '', is1024x1024);
+      try
+        Result := Result + '|s26=' + Str(J, 'model');
+      finally
+        J.Free;
+      end;
+
+      // 2.5: complexity no viaja; gif cae a png (output_format ausente)
+      D.Model := imGptImage25Flare;
+      D.Quality := iqMax;
+      D.Background := ibAuto;
+      D.OutputFormat := ifGif;
+      J := D.BuildGenerationRequest('x', '', is1024x1024);
+      try
+        Result := Result + '|f25=cx=' + Str(J, 'complexity') + ',fmt=' + Str(J, 'output_format') +
+          ',q=' + Str(J, 'quality');
+      finally
+        J.Free;
+      end;
+
+      // GIF en 2.6: frame_count/frame_duration_ms, sin streaming
+      D.Model := imGptImage26Flare;
+      D.FrameCount := 4;
+      D.FrameDurationMs := 150;
+      J := D.BuildGenerationRequest('x', '', is512x512);
+      try
+        Result := Result + '|gif=' + Str(J, 'output_format') + ',frames=' + Str(J, 'frame_count') +
+          ',dur=' + Str(J, 'frame_duration_ms') + ',stream=' + Str(J, 'stream');
+      finally
+        J.Free;
+      end;
+
+      // SVG en 2.6: n=1, svg.model por defecto, effort opcional, sin streaming
+      D.OutputFormat := ifSvg;
+      D.SvgEffort := 'low';
+      J := D.BuildGenerationRequest('x', '', is1024x1024, 3);
+      try
+        Result := Result + '|svg=' + Str(J, 'output_format') + ',n=' + Str(J, 'n') +
+          ',model=' + Str(J, 'svg.model') + ',effort=' + Str(J, 'svg.reasoning.effort') +
+          ',stream=' + Str(J, 'stream');
+      finally
+        J.Free;
+      end;
+
+      // Edicion 2.6: input_fidelity no se envia (400), complexity y svg[...] si
+      D.InputFidelity := ifdHigh;
+      D.Complexity := icMedium;
+      F := D.BuildEditFields('x', is1024x1024, 2);
+      Result := Result + '|edit=model=' + Field(F, 'model') + ',fid=' + Field(F, 'input_fidelity') +
+        ',cx=' + Field(F, 'complexity') + ',svg[model]=' + Field(F, 'svg[model]') + ',n=' + Field(F, 'n');
+
+      // gpt-image-1.5 si manda input_fidelity
+      D.Model := imGptImage15;
+      D.OutputFormat := ifPng;
+      F := D.BuildEditFields('x', is1024x1024);
+      Result := Result + '|edit-old=fid=' + Field(F, 'input_fidelity');
+    end
+
+    else if AScenario = 'dalle:response-26' then
+    begin
+      // Respuesta SVG real de gpt-image-2.6-flare (dic 14/2026), recortada
+      J := TJSONObject.ParseJSONValue(
+        '{"created":1797268289,"background":"transparent","model":"gpt-image-2.6-flare",' +
+        '"output_format":"svg","quality":"low","size":"1024x1024",' +
+        '"svg_usage":{"input_tokens":1590,"model":"gpt-6-luna","output_tokens":1827,"reasoning_tokens":301,"total_tokens":3417},' +
+        '"usage":{"input_tokens":81,"output_tokens":824,"total_tokens":905},' +
+        '"data":[{"b64_json":"' + TNetEncoding.Base64.Encode('<svg viewBox="0 0 8 8"></svg>') + '"}]}') as TJSONObject;
+      try
+        D.ParseResponse(J);
+      finally
+        J.Free;
+      end;
+      var Svg := D.Images[0];
+      var Bytes: TBytes;
+      SetLength(Bytes, 4);
+      Svg.Image.Position := 0;
+      Svg.Image.ReadBuffer(Bytes[0], 4);
+      Result := 'svg=' + TEncoding.ASCII.GetString(Bytes) + '|fmt=' + Svg.OutputFormat +
+        '|svgmodel=' + Svg.SvgUsage.GetValue<string>('model') + '|gen=' + Svg.GenerationId;
+
+      // PNG con n=2: generation_id por imagen, meta y usage desde la raiz
+      J := TJSONObject.ParseJSONValue(
+        '{"background":"opaque","model":"gpt-image-2.6-sunburst","output_format":"png",' +
+        '"quality":"low","size":"1024x1024","usage":{"input_tokens":20,"output_tokens":1643,"total_tokens":1663},' +
+        '"data":[{"b64_json":"iVBORw0KGgo=","generation_id":"g1"},{"b64_json":"iVBORw0KGgo=","generation_id":"g2"}]}') as TJSONObject;
+      try
+        D.ParseResponse(J);
+      finally
+        J.Free;
+      end;
+      Result := Result + '|png=' + IntToStr(Length(D.Images)) + '|gen1=' + D.Images[0].GenerationId +
+        '|q=' + D.Images[1].Quality + '|usage=' + D.Images[1].Usage.GetValue<string>('total_tokens');
+    end
+    else
+      raise Exception.Create('Escenario dalle desconocido: ' + AScenario);
+  finally
+    D.Free;
+  end;
+end;
+
 
 function TRegressionSuite.RunLocaleScenario(const AScenario: string): string;
 var
