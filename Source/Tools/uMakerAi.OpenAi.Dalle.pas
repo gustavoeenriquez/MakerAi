@@ -320,10 +320,11 @@ type
     property ApiKey: string read GetApiKey write SetApiKey;
     property Prompt: string read FPrompt;
     property User: string read FUser write FUser;
-    // Default gpt-image-1 desde ago 2026: los snapshots dall-e-2/3 fueron
-    // deprecados por OpenAI (may 2026). imDallE2/imDallE3 siguen disponibles
-    // para quien los seleccione explicitamente mientras el API los acepte.
-    property Model: TAiImageModel read FModel write SetModel default TAiImageModel.imGptImage1;
+    // Default gpt-image-2.6-flare desde dic 14 2026: OpenAI apago gpt-image-1
+    // (el default anterior) el 23 oct 2026, y antes dall-e-2/3. Un formulario
+    // que no guardo Model en el DFM pasa solo a la 2.6-flare (mismo precio
+    // que la 2.5; minimo 1024x1024 en imagenes fijas).
+    property Model: TAiImageModel read FModel write SetModel default TAiImageModel.imGptImage26Flare;
     // Nombre exacto que viaja en 'model'. Vacio -> se deriva de Model.
     // El porque, en ModelToString.
     property ModelName: string read FModelName write FModelName;
@@ -403,7 +404,7 @@ type
   published
     property ApiKey            : string               read GetApiKey            write SetApiKey;
     property Url               : string               read GetUrl               write SetUrl;
-    property Model             : TAiImageModel        read GetModel             write SetModel        default imGptImage1;
+    property Model             : TAiImageModel        read GetModel             write SetModel        default imGptImage26Flare;
     property Quality           : TAiImageQuality      read GetQuality           write SetQuality      default iqAuto;
     property Style             : TAiImageStyle        read GetStyle             write SetStyle        default isVivid;
     property OutputFormat      : TAiImageOutputFormat read GetOutputFormat      write SetOutputFormat default ifPng;
@@ -549,7 +550,7 @@ begin
   inherited;
   FUrl := GlOpenAIUrl;
   FUser := 'user';
-  FModel := imGptImage1; // dall-e-3 deprecado por OpenAI (may 2026)
+  FModel := imGptImage26Flare; // gpt-image-1 apagado por OpenAI (oct 23 2026)
   FQuality := iqAuto;
   FStyle := isVivid;
   FResponseFormat := TAiImageResponseFormat.irfUrl;

@@ -1027,6 +1027,12 @@ begin
       'edit=model=gpt-image-2.6-flare,fid=-,cx=medium,svg[model]=gpt-6-luna,n=1|edit-old=fid=high');
   // Respuesta SVG de la 2.6: el SVG llega en b64_json, svg_usage en la raiz
   // y sin generation_id; la PNG trae generation_id y la meta en la raiz.
+  // Default gpt-image-2.6-flare (dic 14/2026; gpt-image-1 apagado oct 23):
+  // constructor y 'default' publicado coinciden (si no, un DFM guardaria mal
+  // el valor) en TAiDalle y en TAiDalleImageTool, y el request lo manda.
+  FRunner.AddCase('tools.dalle.defaults')
+    .Input('dalle:defaults')
+    .ExpectEquals('dalle=imGptImage26Flare|rtti=ok|tool=imGptImage26Flare|rtti-tool=ok|envia=gpt-image-2.6-flare');
   FRunner.AddCase('tools.dalle.gpt-image-26.response')
     .Input('dalle:response-26')
     .ExpectEquals('svg=<svg|fmt=svg|svgmodel=gpt-6-luna|gen=|png=2|gen1=g1|q=low|usage=1663');
@@ -9308,6 +9314,27 @@ begin
       D.OutputFormat := ifPng;
       F := D.BuildEditFields('x', is1024x1024);
       Result := Result + '|edit-old=fid=' + Field(F, 'input_fidelity');
+    end
+
+    else if AScenario = 'dalle:defaults' then
+    begin
+      var T := TAiDalleImageTool.Create(nil);
+      try
+        var PI := GetPropInfo(D, 'Model');
+        var PT := GetPropInfo(T, 'Model');
+        J := D.BuildGenerationRequest('x', '', is1024x1024);
+        try
+          Result := 'dalle=' + GetEnumName(TypeInfo(TAiImageModel), Ord(D.Model)) +
+            '|rtti=' + IfThen((PI <> nil) and (GetOrdProp(D, PI) = PI^.Default), 'ok', 'distinto') +
+            '|tool=' + GetEnumName(TypeInfo(TAiImageModel), Ord(T.Model)) +
+            '|rtti-tool=' + IfThen((PT <> nil) and (GetOrdProp(T, PT) = PT^.Default), 'ok', 'distinto') +
+            '|envia=' + Str(J, 'model');
+        finally
+          J.Free;
+        end;
+      finally
+        T.Free;
+      end;
     end
 
     else if AScenario = 'dalle:response-26' then
