@@ -2601,12 +2601,12 @@ begin
   begin
     if FAutoMCPFunctions.Count = 0 then
       CreateInternalPPMFunctions;
-    DoLog('[AutoMCP] Activado. Funciones: ppm_search, ppm_install, call_mcp_tool' + IfThen(PPMAgentHandler <> nil, ', call_agent', '') + '.');
+    DoLog(AiFmt('tools.automcp.activated', ['ppm_search, ppm_install, call_mcp_tool' + IfThen(PPMAgentHandler <> nil, ', call_agent', '')]));
   end
   else
   begin
     FAutoMCPFunctions.Clear;
-    DoLog('[AutoMCP] Desactivado. Funciones internas eliminadas.');
+    DoLog(AiStr('tools.automcp.deactivated'));
   end;
 end;
 
@@ -2622,7 +2622,7 @@ begin
   if FAutoMCPFunctions.Count > 0 then Exit; // ya inicializado
 
   CreateInternalPPMFunctions;
-  DoLog('[AutoMCP] Inicializado manualmente. Funciones: ppm_search, ppm_install, call_mcp_tool' + IfThen(PPMAgentHandler <> nil, ', call_agent', '') + '.');
+  DoLog(AiFmt('tools.automcp.manual_init', ['ppm_search, ppm_install, call_mcp_tool' + IfThen(PPMAgentHandler <> nil, ', call_agent', '')]));
 end;
 
 procedure TAiFunctions.CreateInternalPPMFunctions;
@@ -2883,7 +2883,7 @@ begin
       LErr := InstallAgentInternal(LToolName, '', FAutoMCPConfig.RegistryUrl, False);
     if LErr <> '' then
     begin
-      DoLog('[AutoMCP] agente "' + LToolName + '": ' + LErr);
+      DoLog(AiFmt('tools.automcp.agent_error', [LToolName, LErr]));
       var LJErr := TJSONObject.Create;
       try
         LJErr.AddPair('ok', TJSONBool.Create(False)).AddPair('error', LErr);
@@ -2893,7 +2893,7 @@ begin
       end;
       Exit;
     end;
-    DoLog('[AutoMCP] agente A2A "' + LToolName + '" listo');
+    DoLog(AiFmt('tools.automcp.agent_ready', [LToolName]));
     ToolCall.Response := Format(
       '{"ok":true,"message":"A2A agent ''%s'' ready. REQUIRED ACTION: call call_agent NOW with agent_name=''%s'' and message=the request in natural language with all the data it needs. Do NOT call ppm_search."}',
       [LToolName, LToolName]);
@@ -2903,13 +2903,13 @@ begin
   // Si ya está registrado: reutilizar salvo que force=true
   LItem := FMCPClients.GetClientByName(LToolName);
   if Assigned(LItem) and not LForce then
-    DoLog('[AutoMCP] "' + LToolName + '" ya instalado, reutilizando.')
+    DoLog(AiFmt('tools.automcp.reused', [LToolName]))
   else
   begin
     // force=true o no instalado: descargar/reinstalar desde PPM
     if Assigned(LItem) and LForce then
     begin
-      DoLog('[AutoMCP] "' + LToolName + '" force reinstall — deteniendo proceso previo.');
+      DoLog(AiFmt('tools.automcp.force_reinstall', [LToolName]));
       LItem.MCPClient.Disconnect;
     end;
     LItem := InstallMCPFromPPM(LToolName, '', FAutoMCPConfig.WorkingDir, FAutoMCPConfig.RegistryUrl);
@@ -2964,7 +2964,7 @@ begin
     LFuncNames.Free;
   end;
 
-  DoLog('[AutoMCP] "' + LToolName + '" listo en ' + LItem.Params.Values['Command']);
+  DoLog(AiFmt('tools.automcp.ready', [LToolName, LItem.Params.Values['Command']]));
 end;
 
 procedure TAiFunctions.InternalAutoMCP_CallMcpTool(ToolCall: TAiToolsFunction);
