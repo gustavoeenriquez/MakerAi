@@ -1,0 +1,112 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{99B7620E-9CFA-5DE7-BB1E-8564F1DF21C6}</ProjectGuid>
+        <ProjectVersion>20.1</ProjectVersion>
+        <FrameworkType>None</FrameworkType>
+        <MainSource>main.cpp</MainSource>
+        <Base>True</Base>
+        <Config Condition="'$(Config)'==''">Release</Config>
+        <Platform Condition="'$(Platform)'==''">Win64x</Platform>
+        <ProjectName Condition="'$(ProjectName)'==''">ChatStreaming</ProjectName>
+        <TargetedPlatforms>7</TargetedPlatforms>
+        <AppType>Console</AppType>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Base)'=='true') or '$(Base_Win32)'!=''">
+        <Base_Win32>true</Base_Win32>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_1)'!=''">
+        <Cfg_1>true</Cfg_1>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_2)'!=''">
+        <Cfg_2>true</Cfg_2>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base)'!=''">
+        <ProjectType>CppConsoleApplication</ProjectType>
+        <SanitizedProjectName>ChatStreaming</SanitizedProjectName>
+        <IntermediateOutputDir>.\$(Platform)\$(Config)</IntermediateOutputDir>
+        <FinalOutputDir>.\$(Platform)\$(Config)</FinalOutputDir>
+        <Multithreaded>true</Multithreaded>
+        <DynamicRTL>true</DynamicRTL>
+        <UsingDelphiRTL>true</UsingDelphiRTL>
+        <BCC_UseClassicCompiler>false</BCC_UseClassicCompiler>
+        <BCC_wpar>false</BCC_wpar>
+        <!-- MakerAI y los paquetes del RTL que usa. Las cabeceras (.hpp) y las bibliotecas
+             quedan donde las deja la instalacion de los paquetes de MakerAI -->
+        <UsePackages>true</UsePackages>
+        <PackageImports>rtl;bindengine;bindcomp;RESTComponents;inet;IndySystem;IndyProtocols;IndyCore;xmlrtl;dbrtl;MakerAI</PackageImports>
+        <LinkPackageImports>rtl.bpi;bindengine.bpi;bindcomp.bpi;RESTComponents.bpi;inet.bpi;IndySystem.bpi;IndyProtocols.bpi;IndyCore.bpi;xmlrtl.bpi;dbrtl.bpi;MakerAI.bpi</LinkPackageImports>
+        <AllPackageLibs>rtl.lib</AllPackageLibs>
+        <IncludePath>..\Common;$(BDSCOMMONDIR)\hpp\$(Platform);$(IncludePath)</IncludePath>
+        <ILINK_LibraryPath>$(BDSCOMMONDIR)\Dcp\$(Platform);$(BDSLIB)\$(PLATFORM)$(CC_SUFFIX)\release;$(ILINK_LibraryPath)</ILINK_LibraryPath>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Win32)'!=''">
+        <!-- Win32: MakerAI se enlaza estatico (MakerAI.lib). Enlazar contra MakerAI.bpi da
+             "Error detected (LIB266)" en ilink32. Enlazado estatico, el .lib pide los .res de
+             MakerAI (uMakerAiResources.res, en Source\Resources del repositorio) -->
+        <PackageImports>rtl;bindengine;bindcomp;RESTComponents;inet;IndySystem;IndyProtocols;IndyCore;xmlrtl;dbrtl</PackageImports>
+        <LinkPackageImports>rtl.bpi;bindengine.bpi;bindcomp.bpi;RESTComponents.bpi;inet.bpi;IndySystem.bpi;IndyProtocols.bpi;IndyCore.bpi;xmlrtl.bpi;dbrtl.bpi</LinkPackageImports>
+        <LinkPackageStatics>MakerAI.lib</LinkPackageStatics>
+        <ILINK_LibraryPath>$(BDSCOMMONDIR)\Dcp;..\..\..\..\Source\Resources;$(BDSLIB)\$(PLATFORM)$(CC_SUFFIX)\release;$(ILINK_LibraryPath)</ILINK_LibraryPath>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1)'!=''">
+        <BCC_OptimizeForSpeed>false</BCC_OptimizeForSpeed>
+        <BCC_DisableOptimizations>true</BCC_DisableOptimizations>
+        <BCC_DebugLineNumbers>true</BCC_DebugLineNumbers>
+        <BCC_SourceDebuggingOn>true</BCC_SourceDebuggingOn>
+        <ILINK_FullDebugInfo>true</ILINK_FullDebugInfo>
+        <Defines>_DEBUG;$(Defines)</Defines>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2)'!=''">
+        <BCC_OptimizeForSpeed>true</BCC_OptimizeForSpeed>
+        <Defines>NDEBUG;$(Defines)</Defines>
+    </PropertyGroup>
+    <ItemGroup>
+        <CppCompile Include="main.cpp">
+            <BuildOrder>0</BuildOrder>
+        </CppCompile>
+        <None Include="..\Common\Ladera.h">
+            <BuildOrder>1</BuildOrder>
+        </None>
+        <BuildConfiguration Include="Base">
+            <Key>Base</Key>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Debug">
+            <Key>Cfg_1</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Release">
+            <Key>Cfg_2</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>CPlusPlusBuilder.Personality.12</Borland.Personality>
+        <Borland.ProjectType>CppConsoleApplication</Borland.ProjectType>
+        <BorlandProject>
+            <CPlusPlusBuilder.Personality>
+                <ProjectProperties>
+                    <ProjectProperties Name="AutoShowDeps">False</ProjectProperties>
+                    <ProjectProperties Name="ManagePaths">True</ProjectProperties>
+                    <ProjectProperties Name="VerifyPackages">True</ProjectProperties>
+                </ProjectProperties>
+            </CPlusPlusBuilder.Personality>
+            <Platforms>
+                <Platform value="Win32">True</Platform>
+                <Platform value="Win64">True</Platform>
+                <Platform value="Win64x">True</Platform>
+            </Platforms>
+        </BorlandProject>
+        <ProjectFileVersion>12</ProjectFileVersion>
+    </ProjectExtensions>
+    <Import Project="$(BDS)\Bin\CodeGear.Cpp.Targets"/>
+    <Import Project="$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj" Condition="Exists('$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj')"/>
+</Project>

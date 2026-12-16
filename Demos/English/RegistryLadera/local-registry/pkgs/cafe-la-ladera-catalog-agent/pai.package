@@ -1,0 +1,10 @@
+[package]
+name = cafe-la-ladera-catalog-agent
+version = 1.0.0
+type = agent
+description = Prices, tasting notes and stock of the Café La Ladera coffees
+tags = a2a,agent,catalog,coffee,inventory,prices,stock
+
+[agent]
+url = http://127.0.0.1:8293
+card = agent-card.json

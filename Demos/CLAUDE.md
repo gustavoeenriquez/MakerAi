@@ -183,6 +183,10 @@ Los proyectos se generan con scripts `_crear_*.py` que se borran después; los `
 
 Diez demos C++ (desde dic 13 2026), versiones de demos Delphi de la serie: `01-ChatStreaming` (094), `02-Funciones` (cap 11), `03-Conocimiento` (cap 13), `04-MCP` (100), `05-GrafoAgentes` (098), `06-HerramientasSistema` (096), `07-Memoria` (097), `08-Aprobacion` (103), `09-Guardrails` (104) y `10-ChatVentana` (095, app FMX con `TAIChatView`). Grupo `MakerAiCppDemos.groupproj`, Win32/Win64/Win64x, probadas con RAD Studio 13.2. Requisitos y trampas de usar MakerAI desde C++ en `CppBuilder/README.md`; reglas para escribir demos C++ en `CppBuilder/CLAUDE.md`.
 
+### Copias en inglés (`Demos/English/`)
+
+Desde dic 16 2026: copias en inglés de los demos de la serie de La Ladera (070, 093 a 105, `PPMLadera`, `RegistryLadera` y `CppBuilder/01-ChatStreaming`) para el video en inglés de Embarcadero. Mismo código que los originales con textos, prompts y datos en inglés (precios en COP); los originales en español no cambian. En un Windows en español, correrlos con `MAKERAI_LANG=en` para que los avisos del framework también salgan en inglés.
+
 ## Common Runtime Dependencies
 
 - **Ollama**: Required for local models (default: `localhost:11434`)

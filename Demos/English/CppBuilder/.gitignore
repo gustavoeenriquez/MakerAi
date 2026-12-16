@@ -1,0 +1,8 @@
+# Salidas de compilacion de C++Builder (Win32 y Win64 ya estan en el .gitignore de la raiz)
+Win64x/
+*.local
+*.identcache
+*.tds
+*.pdi
+__history/
+__recovery/

@@ -1,0 +1,19 @@
+[package]
+name = mcp-ladera-warehouse
+version = 1.0.0
+type = mcp
+description = Cafe La Ladera warehouse: kilos in stock of each coffee (inventory) and wholesale price of an order (wholesale_price). MCP server built in Delphi with TAiMCPStdioServer (demo 100)
+author = ladera
+license = MIT
+tags = cafe,coffee,ladera,warehouse,inventory,stock,price,wholesale,kilos
+
+[mcp]
+runtime = binary
+entrypoint = MCPLadera.exe
+protocol = stdio
+schema = mcp-ladera-warehouse.tool
+
+[platform]
+windows = true
+linux = false
+macos = false

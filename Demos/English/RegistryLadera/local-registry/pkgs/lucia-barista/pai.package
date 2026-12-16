@@ -1,0 +1,9 @@
+[package]
+name = lucia-barista
+version = 1.0.0
+type = prompt
+description = System prompt of Lucia, the virtual barista at Cafe La Ladera (menu, rules and tone), with the customer and the coffee of interest as variables
+author = ladera
+license = MIT
+tags = cafe,coffee,ladera,barista,system-prompt
+variables = customer,coffee

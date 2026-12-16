@@ -1,0 +1,8 @@
+[package]
+name = skill-wholesale-quote
+version = 1.0.0
+type = skill
+description = Cafe La Ladera wholesale quote: procedure and template for hotels, restaurants and offices
+author = ladera
+license = MIT
+tags = cafe,coffee,ladera,quote,wholesale
