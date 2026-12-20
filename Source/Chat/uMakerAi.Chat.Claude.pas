@@ -143,6 +143,7 @@ type
     FCacheTTL: String;
     // Fase ago 2026
     FFastMode: Boolean;             // speed:"fast" — solo opus-5/fable-5-2/mythos-5-2
+    FWebSearchBasic: Boolean;       // web_search_20250305 tambien en 4.6+ (sin code_execution inyectado)
     FEnableCompaction: Boolean;     // compaction server-side (beta)
     FRefusalFallbackModel: string;  // fallbacks server-side ante refusal
     // Bloques compaction recibidos, por mensaje assistant: deben reenviarse
@@ -220,6 +221,11 @@ type
     // Fast mode (research preview): ~2.5x mas tokens/segundo a 2x precio.
     // Solo claude-opus-5 / opus-5-5 / fable-5-2 / mythos-5-2 (en otros se ignora)
     property FastMode: Boolean read FFastMode write FFastMode default False;
+    // Busqueda web BASICA (web_search_20250305) tambien en la familia 4.6+.
+    // La dinamica (web_search_20260209) filtra resultados con codigo y por eso
+    // Anthropic le suma su code_execution: ~6.000 tokens de entrada en CADA
+    // llamada aunque no se busque nada. La basica no arrastra esa carga.
+    property WebSearchBasic: Boolean read FWebSearchBasic write FWebSearchBasic default False;
     // Compaction server-side (beta): al acercarse al limite de contexto el
     // API resume el historial antiguo automaticamente. El driver preserva y
     // reenvia los bloques compaction en los turnos siguientes
@@ -1082,7 +1088,7 @@ begin
       // Desde la familia 4.6 existe web_search_20260209 con filtrado dinamico
       // (el modelo filtra resultados con codigo antes de que entren al
       // contexto); los modelos previos siguen con la variante basica
-      if LIsAdaptiveThinking or LIs46 then
+      if (LIsAdaptiveThinking or LIs46) and not FWebSearchBasic then
       begin
         JTools.AddPair('type', 'web_search_20260209');
         LAutoInjectsCodeExec := True;
